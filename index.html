@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STRIKE ZONE 2 — Тактическая операция</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#05070c;color:#dfe8f4;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0;display:block;cursor:crosshair}
+#scoreboard{position:fixed;z-index:19;left:50%;top:50%;transform:translate(-50%,-50%);min-width:660px;padding:14px 16px;background:rgba(8,13,22,.96);border:1px solid rgba(100,150,210,.3);border-radius:8px;display:none;pointer-events:none;font-size:13px}
+#scoreboard.show{display:block}
+#scoreboard h4{margin:0 0 8px;font-size:12px;letter-spacing:.16em;color:#9fb6d0}
+#scoreboard table{width:100%;border-collapse:collapse;font-size:13px}
+#scoreboard th{color:#7188a5;font-weight:600;text-align:left;padding:3px 6px;font-size:11px;letter-spacing:.08em}
+#scoreboard td{padding:3px 6px;border-top:1px solid rgba(90,130,190,.14)}
+#scoreboard tr.me td{color:#ffd76a}
+#scoreboard .t{color:#ff8a6a;font-weight:700;margin:8px 0 2px;letter-spacing:.1em;font-size:11px}
+#scoreboard .ct{color:#7cc7ff;font-weight:700;margin:2px 0;letter-spacing:.1em;font-size:11px}
+#flash{position:fixed;z-index:15;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:clamp(22px,3.6vw,42px);font-weight:800;letter-spacing:.1em;text-shadow:0 4px 26px rgba(0,0,0,.8);opacity:0;transition:opacity .35s;text-align:center}
+#overlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:
+  linear-gradient(135deg,rgba(7,11,19,.97),rgba(12,20,34,.98)),
+  repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 2px,transparent 2px 8px)}
+#overlay.show{display:flex}
+.menu{width:100%;max-width:1180px;height:100%;max-height:880px;display:flex;flex-direction:column;gap:10px}
+.topbar{display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(12,19,31,.9);border:1px solid rgba(120,160,210,.16);border-radius:8px}
+.logo{font-weight:900;letter-spacing:.16em;font-size:18px;color:#f2f7ff;white-space:nowrap}
+.logo i{font-style:normal;color:#ff8a4d}
+.nav{display:flex;gap:4px;margin-left:16px;flex:1;flex-wrap:wrap}
+.nav button{background:none;border:1px solid transparent;color:#8fa6c1;font:inherit;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:8px 13px;border-radius:5px;cursor:pointer}
+.nav button.on{color:#fff;border-color:rgba(110,200,255,.45);background:rgba(60,130,200,.16)}
+.nav button:hover{color:#fff}
+.tb-right{display:flex;gap:6px;align-items:center}
+.mini{background:rgba(40,60,90,.4);border:1px solid rgba(120,170,230,.3);color:#cfe2f7;font:inherit;font-size:11px;font-weight:700;letter-spacing:.08em;padding:6px 10px;border-radius:5px;cursor:pointer}
+.mini.on{border-color:#ffb347;color:#ffd76a;background:rgba(120,80,20,.25)}
+.mini:hover{color:#fff}
+.body{flex:1;min-height:0;overflow:auto;padding:4px 2px 6px}
+.body::-webkit-scrollbar{width:8px}
+.body::-webkit-scrollbar-thumb{background:rgba(110,150,200,.35);border-radius:4px}
+.tab{display:none}
+.tab.on{display:block}
+h2.t{font-size:20px;font-weight:800;letter-spacing:.06em;margin:6px 0 4px}
+p.sub{font-size:13px;color:#8ea6c2;margin-bottom:12px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.col{flex:1 1 300px;min-width:280px}
+.lbl{font-size:11px;letter-spacing:.16em;color:#7f97b3;text-transform:uppercase;margin:12px 0 6px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;margin:0 6px 6px 0;background:rgba(22,34,54,.8);border:1px solid rgba(90,140,200,.28);border-radius:6px;color:#cfe2f7;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.pill:hover{border-color:#5fd0ff}
+.pill.on{border-color:#5fd0ff;background:rgba(40,90,140,.4);color:#fff;box-shadow:0 0 14px rgba(60,160,255,.25)}
+.pill small{font-weight:600;color:#8ea6c2;font-size:11px}
+.mapcard,.opcard{display:flex;flex-direction:column;gap:6px;padding:14px;background:rgba(18,28,46,.82);border:1px solid rgba(90,140,200,.22);border-radius:8px;cursor:pointer;color:#dfe8f4;font:inherit;text-align:left;min-width:230px;flex:1 1 230px;max-width:340px}
+.mapcard:hover,.opcard:hover{border-color:#5fd0ff}
+.mapcard.on,.opcard.on{border-color:#ffb347;box-shadow:0 0 20px rgba(255,170,60,.22);background:rgba(34,40,54,.9)}
+.mapcard .mn,.opcard .on2{font-size:15px;font-weight:800;letter-spacing:.05em}
+.mapcard .md,.opcard .od{font-size:12px;color:#93aac5;line-height:1.4}
+.mapcard .mm{font-size:11px;color:#ffb347;letter-spacing:.08em}
+.opcard .em{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:rgba(40,70,110,.5);border:1px solid rgba(120,180,240,.4)}
+.big{display:block;width:100%;margin-top:14px;padding:15px;font:inherit;font-size:18px;font-weight:900;letter-spacing:.16em;color:#08131f;background:linear-gradient(180deg,#7fd8ff,#2f90e6);border:none;border-radius:6px;cursor:pointer;box-shadow:0 3px 0 rgba(8,50,95,.9),0 0 22px rgba(60,160,255,.3)}
+.big:hover{filter:brightness(1.1)}
+.big:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(8,50,95,.9)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 22px;font-size:12.5px;color:#a9bfd8;margin-top:6px}
+kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:0 1px;border:1px solid rgba(130,190,255,.4);border-radius:4px;background:rgba(40,70,110,.35);color:#d7ecff;font-family:inherit;font-size:11px;font-weight:700;text-align:center}
+/* arsenal */
+.tabs2{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.tabs2 button{background:rgba(22,34,54,.7);border:1px solid rgba(90,140,200,.22);color:#a9bfd8;font:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;padding:6px 11px;border-radius:5px;cursor:pointer}
+.tabs2 button.on{border-color:#5fd0ff;color:#fff;background:rgba(40,90,140,.4)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:8px}
+.wcard{padding:9px 10px;background:rgba(16,25,41,.85);border:1px solid rgba(90,140,200,.18);border-radius:6px;font-size:12px}
+.wcard .wn{font-weight:800;font-size:13px;letter-spacing:.03em;display:flex;justify-content:space-between;gap:6px}
+.wcard .wn span{color:#8dff9c;font-weight:700;white-space:nowrap}
+.wcard .wg{color:#7f97b3;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;margin:1px 0 5px}
+.bar{height:4px;background:rgba(255,255,255,.08);border-radius:2px;margin:2px 0;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3b8fd6,#7fd8ff);border-radius:2px}
+.bar.row{display:flex;align-items:center;gap:6px;background:none;height:auto;margin:1px 0}
+.bar.row em{font-style:normal;font-size:10px;color:#7f97b3;width:30px;letter-spacing:.04em}
+.bar.row .track{flex:1;height:4px;background:rgba(255,255,255,.08);border-radius:2px;position:relative;overflow:hidden}
+.bar.row .track i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3b8fd6,#7fd8ff)}
+.pager{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;font-size:13px;color:#9db4cf}
+/* buy menu */
+.buymenu{width:100%;max-width:1080px;max-height:92vh;display:flex;flex-direction:column;gap:8px;background:rgba(9,15,26,.97);border:1px solid rgba(100,150,210,.28);border-radius:8px;padding:14px 16px}
+.buymenu .head{display:flex;justify-content:space-between;align-items:center}
+.buymenu .head .nm{font-size:16px;font-weight:900;letter-spacing:.14em}
+.buymenu .head .cash{font-size:17px;font-weight:800;color:#8dff9c}
+.buygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:7px;overflow:auto;padding:2px}
+.bitem{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:rgba(20,32,52,.9);border:1px solid rgba(90,140,200,.22);border-radius:6px;color:#e8f2ff;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.bitem:hover{border-color:#5fd0ff;background:rgba(30,56,92,.95)}
+.bitem.dis{opacity:.55;cursor:pointer}
+.bitem.dis:hover{border-color:#c9834a}
+.bitem .bn b.no{color:#ff8a6a}
+#buyMsg{min-height:18px;font-size:12px;color:#ffd166;letter-spacing:.02em}
+.bitem .bn{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.bitem .bn b{color:#8dff9c;font-weight:800}
+.bitem .bs{font-size:10.5px;color:#8ea6c2}
+.btabs{display:flex;gap:4px;flex-wrap:wrap}
+.btabs button{background:rgba(22,34,54,.7);border:1px solid rgba(90,140,200,.2);color:#a9bfd8;font:inherit;font-size:11px;font-weight:700;letter-spacing:.06em;padding:5px 10px;border-radius:4px;cursor:pointer}
+.btabs button.on{border-color:#5fd0ff;color:#fff;background:rgba(40,90,140,.4)}
+.bitem .bg{font-size:10px;letter-spacing:.08em;color:#c9a24a;text-transform:uppercase}
+.dim{color:#7f97b3}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="scoreboard"></div>
+<div id="flash"></div>
+<div id="overlay"></div>
+<script>
+(() => {
+'use strict';
+/* =====================================================================
+   STRIKE ZONE 2 — тактическая 5x5 «Дефьюз»
+   ===================================================================== */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const flashEl = document.getElementById('flash');
+const sbEl = document.getElementById('scoreboard');
+const FONT = "'Segoe UI', system-ui, -apple-system, sans-serif";
+const TAU = Math.PI * 2;
+const TS = 42;
+let DPR = Math.min(window.devicePixelRatio || 1, 2);
+let VW = 0, VH = 0;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
+const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+const TEAM_CT = 0, TEAM_T = 1;
+const SIDE = {
+  [TEAM_CT]: { name: 'СПЕЦНАЗ', short: 'СПН', body: '#33475e', dark: '#1a2634', vest: '#243447', helmet: '#2a3a4d', accent: '#6fc8ff', rgb: '111,200,255' },
+  [TEAM_T]:  { name: 'ТЕРРОРИСТЫ', short: 'ТЕР', body: '#5a4a33', dark: '#2e2519', vest: '#463a28', helmet: '#6a5636', accent: '#ff8a5c', rgb: '255,138,92' },
+};
+
+/* =====================================================================
+   ЗВУК + МУЗЫКА (WebAudio, всё синтезом)
+   ===================================================================== */
+let actx = null, masterGain = null, musicGain = null, sfxGain = null;
+let musicOn = true;
+function initAudio() {
+  if (!actx) {
+    try {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = actx.createGain(); masterGain.gain.value = 0.9; masterGain.connect(actx.destination);
+      musicGain = actx.createGain(); musicGain.gain.value = musicOn ? 0.5 : 0; musicGain.connect(masterGain);
+      sfxGain = actx.createGain(); sfxGain.gain.value = 0.85; sfxGain.connect(masterGain);
+      startMusic();
+    } catch (e) {}
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+}
+function tone(freq, dur, type, vol, freq2, dest) {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || 'square';
+  o.frequency.setValueAtTime(freq, t);
+  if (freq2) o.frequency.exponentialRampToValueAtTime(Math.max(1, freq2), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(dest || sfxGain);
+  o.start(t); o.stop(t + dur + 0.04);
+}
+function noiseBurst(dur, vol, filtFrom, filtTo) {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const len = Math.max(1, Math.floor(actx.sampleRate * dur));
+  const buf = actx.createBuffer(1, len, actx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const g = actx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const f = actx.createBiquadFilter(); f.type = 'lowpass';
+  f.frequency.setValueAtTime(filtFrom || 1600, t); f.frequency.exponentialRampToValueAtTime(filtTo || 140, t + dur);
+  src.connect(f); f.connect(g); g.connect(sfxGain); src.start(t);
+}
+let shotCdSnd = 0, hitSndCd = 0;
+const sfx = {
+  shoot(cat, silent) {
+    if (shotCdSnd > 0) return; shotCdSnd = 0.03;
+    if (silent) { noiseBurst(0.05, 0.03, 800, 300); return; }
+    if (cat === 'sniper') { noiseBurst(0.35, 0.2, 2200, 120); tone(90, 0.3, 'sawtooth', 0.07, 40); }
+    else if (cat === 'shotgun') { noiseBurst(0.25, 0.16, 1400, 100); tone(120, 0.18, 'sawtooth', 0.06, 50); }
+    else if (cat === 'smg' || cat === 'pistol') { noiseBurst(0.06, 0.06, 2000, 400); tone(700 + rand(-50, 50), 0.045, 'square', 0.02, 220); }
+    else { noiseBurst(0.1, 0.09, 1800, 200); tone(420 + rand(-40, 40), 0.06, 'square', 0.03, 140); }
+  },
+  hit() { if (hitSndCd > 0) return; hitSndCd = 0.03; tone(320, 0.035, 'triangle', 0.03, 130); },
+  kill() { tone(880, 0.08, 'triangle', 0.045, 1320); tone(660, 0.12, 'sine', 0.04); },
+  hurt() { tone(150, 0.16, 'sawtooth', 0.06, 60); },
+  death() { noiseBurst(0.3, 0.12); tone(110, 0.3, 'sawtooth', 0.05, 40); },
+  planted() { tone(440, 0.14, 'square', 0.05); tone(660, 0.2, 'square', 0.045); },
+  defused() { tone(520, 0.12, 'triangle', 0.05); tone(780, 0.18, 'triangle', 0.045); },
+  explode() { noiseBurst(1.0, 0.32, 1800, 60); tone(55, 0.9, 'sawtooth', 0.14, 22); },
+  grenade() { noiseBurst(0.45, 0.2, 1600, 80); tone(80, 0.35, 'sawtooth', 0.08, 30); },
+  flashbang() { noiseBurst(0.5, 0.22, 5000, 3000); tone(2200, 0.4, 'sine', 0.06, 900); },
+  smoke() { noiseBurst(0.9, 0.1, 900, 200); },
+  bounce() { tone(220 + rand(-40, 40), 0.05, 'triangle', 0.03, 160); },
+  buy() { tone(700, 0.06, 'sine', 0.04); tone(980, 0.08, 'sine', 0.035); },
+  roundStart() { tone(392, 0.12, 'square', 0.04); tone(523, 0.14, 'square', 0.04); },
+  roundEnd(win) { if (win) { tone(523, 0.12, 'triangle', 0.06); tone(659, 0.14, 'triangle', 0.055); tone(784, 0.24, 'triangle', 0.05); } else { tone(330, 0.16, 'sawtooth', 0.05); tone(220, 0.3, 'sawtooth', 0.05); } },
+  tick() { tone(1200, 0.03, 'square', 0.02); },
+};
+// ---------- фоновая музыка (тёмный эмбиент + ритм)
+let musicTimer = null, musicStep = 0, musicIntensity = 0;
+function startMusic() {
+  if (musicTimer || !actx) return;
+  const stepDur = 0.23;
+  const bass = [55, 55, 43.65, 49, 55, 55, 65.4, 49];
+  const pad = [[110, 164.8], [103.8, 155.6], [87.3, 130.8], [98, 146.8]];
+  musicTimer = setInterval(() => {
+    if (!actx || !musicOn || actx.state !== 'running') return;
+    const s = musicStep++;
+    const bar = Math.floor(s / 16) % 4;
+    const inBar = s % 16;
+    const t = actx.currentTime;
+    // бас
+    if (inBar % 8 === 0) tone(bass[bar] * 1.0, stepDur * 7, 'sawtooth', 0.05, bass[bar] * 0.98, musicGain);
+    if (inBar === 0) {
+      for (const f of pad[bar]) {
+        tone(f, stepDur * 15, 'triangle', 0.022, f * 1.005, musicGain);
+        tone(f * 2, stepDur * 15, 'sine', 0.012, f * 2.004, musicGain);
+      }
+    }
+    // хэты
+    if (inBar % 2 === 0) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(8000, t);
+      g.gain.setValueAtTime(0.012, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.05);
+    }
+    // пульс при заложенной бомбе
+    if (musicIntensity > 0 && inBar % 4 === 0) tone(180, 0.12, 'square', 0.03 + musicIntensity * 0.02, 90, musicGain);
+  }, stepDur * 1000);
+}
+function setMusicOn(v) {
+  musicOn = v;
+  if (musicGain && actx) musicGain.gain.value = v ? 0.5 : 0;
+  document.querySelectorAll('.mbtn').forEach(b => b.classList.toggle('on', v));
+}
+
+/* =====================================================================
+   АРСЕНАЛ: 100+ стволов (генерация по семействам + точные переопределения)
+   ===================================================================== */
+const FAMILIES = [
+  { cat: 'pistol',  label: 'Пистолеты', slot: 1, base: { dmg: 30, rate: 5.4, auto: false, mag: 12, spread: 2.8, range: 420,  speed: 1120, reload: 1.9, price: 400,  pellets: 1, moveMul: 1.0 } },
+  { cat: 'smg',     label: 'ПП',        slot: 2, base: { dmg: 24, rate: 11.5, auto: true, mag: 30, spread: 4.1, range: 420,  speed: 1150, reload: 2.4, price: 1500, pellets: 1, moveMul: 0.98 } },
+  { cat: 'rifle',   label: 'Винтовки',  slot: 3, base: { dmg: 33, rate: 9.2, auto: true, mag: 30, spread: 3.0, range: 580,  speed: 1500, reload: 2.5, price: 2600, pellets: 1, moveMul: 0.94 } },
+  { cat: 'sniper',  label: 'Снайперки', slot: 4, base: { dmg: 118, rate: 1.05, auto: false, mag: 6, spread: 1.0, range: 1300, speed: 2100, reload: 3.1, price: 4300, pellets: 1, moveMul: 0.9 } },
+  { cat: 'shotgun', label: 'Дробовики', slot: 5, base: { dmg: 20, rate: 1.4, auto: false, mag: 7, spread: 8.5, range: 190, speed: 1000, reload: 2.9, price: 1800, pellets: 9, moveMul: 0.95 } },
+  { cat: 'lmg',     label: 'Пулемёты',  slot: 6, base: { dmg: 34, rate: 11, auto: true, mag: 120, spread: 5.0, range: 600, speed: 1500, reload: 5.2, price: 4300, pellets: 1, moveMul: 0.86 } },
+];
+const W_NAMES = {
+  pistol: ['ПМ','Т-18','СПН-9','П-96','ГШ-18','ПЯ','МР-443 Удав','Удав','Дезерт Игл','Кольт 1911','Беретта 92','Беретта М9','Глок 17','Глок 19','ЗИГ П226','ЗИГ П320','Хеклер Кох USP','Хеклер Кох П2000','Макаров','Стечкин','Смит Вессон 686','Наган','ТТ','Браунинг Хай Пауэр','ФН Файв-севен','СПС Скиф'],
+  smg: ['МП-7','МП-5','МП-9','Узи','Микро Узи','ПП-19 Бизон','ПП-2000','ПП-90','Кедр','ППШ-41','ППС-43','П90','ФН П90','Пек-Пек','МАЦ-10','ПМ-84','Скорпион','МП-40','Томпсон','Стен','Крис Вектор','УМП-45'],
+  rifle: ['АК-47','АКМ','АК-74','АК-74М','АК-103','АК-12','АН-94 Абакан','АС Вал','АЕК-971','АЕК-973','М4А4','М4А1','М16А4','М16А1','ХМ16','Хеклер Кох 416','Хеклер Кох Г36','Хеклер Кох Г3','ФН ФАЛ','ФН СКАР-Х','ФН СКАР-Л','Стейр АУГ','Галил','Тар-21','СГ-553','СГ-552','АУГ А3','АР-15','Вепрь','Сайга-12К','Гродно АК-12','М14','Л1А1','СЛ8'],
+  sniper: ['AWM','AWP','СВД','СВД-С','СВ-98','ВСС Винторез','М24','М40А5','Барретт М82','Барретт М107','СВУ','СВК','СВЛ'],
+  shotgun: ['МР-133','МР-153','Сайга-12','Сайга-20','Вепрь-12','Ремингтон 870','Моссберг 500','СПАС-12','СПАС-15','Бенелли М4','Бенелли Нова','Франчи СПАС-12','КС-23'],
+  lmg: ['ПКМ','ПКП Печенег','РПК','РПК-74','М249','М60'],
+};
+const W_OVERRIDES = {
+  'Т-18':   { price: 0, dmg: 24, rate: 6.5, mag: 18, spread: 2.6, reserve: 54, teamOnly: TEAM_T, start: true },
+  'СПН-9':  { price: 0, dmg: 33, rate: 4.6, mag: 12, spread: 2.0, reserve: 48, teamOnly: TEAM_CT, start: true },
+  'Дезерт Игл': { price: 450, dmg: 54, rate: 4.2, mag: 7, spread: 3.0, reserve: 28 },
+  'МП-7':   { price: 1600, dmg: 25, rate: 12, mag: 30, spread: 3.6, reserve: 90 },
+  'АК-47':  { price: 2700, dmg: 35, rate: 9.5, mag: 30, spread: 3.0, reserve: 90, teamOnly: TEAM_T },
+  'М4А4':   { price: 3050, dmg: 32, rate: 10, mag: 30, spread: 2.8, reserve: 90, teamOnly: TEAM_CT },
+  'AWM':    { price: 4750, dmg: 145, rate: 0.85, mag: 5, spread: 0.6, reserve: 15 },
+  'Барретт М82': { price: 5600, dmg: 165, rate: 0.7, mag: 10, spread: 1.2, reserve: 30 },
+  'ПКМ':    { price: 5200, dmg: 40, rate: 11, mag: 150, spread: 4.6, reserve: 300 },
+  'Сайга-12': { price: 2400, dmg: 24, rate: 2.6, mag: 8, spread: 7.5, reserve: 32 },
+};
+const MAPS_DESC = [
+  { title: 'ПЫЛЬНЫЙ ГОРИЗОНТ', desc: 'Открытые лонги, мид с дверьми, сайты A и B у спавна спецназа. Классическая пустынная арена.', diff: 'СРЕДНЯЯ' },
+  { title: 'НОЧНОЙ ЗАВОД', desc: 'Тёмные цеха, узкие проходы и два сайта в глубине. Фонари и тени — решают секунды.', diff: 'СЛОЖНАЯ' },
+  { title: 'СЕВЕРНЫЙ ПОРТ', desc: 'Холодные доки, контейнеры и длинные линии. Сайт A у причала, сайт B в глубине склада.', diff: 'ЛЁГКАЯ' },
+];
+let _seed = 987654321;
+function _rnd() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; }
+const WEAPONS = [];
+const W_BY_NAME = {};
+(function buildWeapons() {
+  let id = 0;
+  for (const fam of FAMILIES) {
+    for (const name of W_NAMES[fam.cat]) {
+      const b = fam.base, ov = W_OVERRIDES[name] || {};
+      const j = (lo, hi) => lo + _rnd() * (hi - lo);
+      // цена — первичный балансировщик: она задаёт класс ствола, характеристики масштабируются от неё
+      const v = (ov.price ?? b.price * j(0.62, 1.5));
+      const cheap = clamp(Math.log(v / 100) / Math.log(60), 0, 1); // 100₽ → 0, 6000₽ → 1
+      const q = 0.82 + cheap * 0.5;
+      const dmg = Math.round(ov.dmg ?? b.dmg * q * j(0.94, 1.06));
+      const rate = +(ov.rate ?? b.rate * (0.8 + cheap * 0.42) * j(0.92, 1.08)).toFixed(2);
+      const mag = Math.round(ov.mag ?? b.mag * (0.75 + cheap * 0.6) * j(0.88, 1.14));
+      const spread = +(ov.spread ?? b.spread * (1.28 - cheap * 0.55) * j(0.9, 1.12)).toFixed(1);
+      const range = Math.round(ov.range ?? b.range * (0.82 + cheap * 0.3) * j(0.95, 1.05));
+      const speed = Math.round(ov.speed ?? b.speed * (0.92 + cheap * 0.14) * j(0.97, 1.03));
+      const reload = +(ov.reload ?? b.reload * (1.18 - cheap * 0.3) * j(0.92, 1.08)).toFixed(1);
+      const pellets = ov.pellets ?? b.pellets;
+      const reserve = ov.reserve ?? Math.round(mag * (fam.cat === 'lmg' ? 2 : 3));
+      let price = Math.round(v / 50) * 50;
+      if (price < 150 && !(ov.start)) price = 150;
+      const w = {
+        id: id++, name, cat: fam.cat, slot: fam.slot, dmg, rate, auto: ov.auto ?? b.auto, mag, reserve, spread, range, speed, reload,
+        pellets, moveMul: ov.moveMul ?? +(b.moveMul * (1.02 - cheap * 0.06) * j(0.98, 1.02)).toFixed(3), price,
+        teamOnly: ov.teamOnly !== undefined ? ov.teamOnly : null, start: !!ov.start, silent: fam.cat === 'sniper' && false,
+      };
+      WEAPONS.push(w); W_BY_NAME[name] = w;
+    }
+  }
+})();
+const KNIFE = { id: -1, name: 'Нож', cat: 'melee', slot: 0, dmg: 68, rate: 1.7, auto: false, mag: 0, reserve: 0, spread: 0, range: 46, speed: 0, reload: 0, pellets: 1, moveMul: 1.06, price: 0, teamOnly: null, melee: true, silent: true };
+const CAT_LABEL = { pistol: 'Пистолеты', smg: 'ПП', rifle: 'Винтовки', sniper: 'Снайперки', shotgun: 'Дробовики', lmg: 'Пулемёты' };
+const GRENADES = {
+  frag:  { key: 'frag',  name: 'Осколочная', price: 300, icon: '✹' },
+  smoke: { key: 'smoke', name: 'Дымовая',    price: 350, icon: '●' },
+  flash: { key: 'flash', name: 'Светошумовая', price: 250, icon: '✸' },
+};
+
+/* =====================================================================
+   ОПЕРАТИВНИКИ (выбор персонажа, бонусы)
+   ===================================================================== */
+const OPERATORS = [
+  { id: 'assault', name: 'Штурмовик', side: 2, role: 'Атака', emblem: '⚔', desc: 'Быстрее в рывке, меньше разброс в движении.',
+    mods: { speedMul: 1.08, spreadMul: 0.9 } },
+  { id: 'sniper',  name: 'Снайпер',    side: 2, role: 'Поддержка', emblem: '⌖', desc: 'Точнее стреляет, крит в голову — смертелен.',
+    mods: { spreadMul: 0.82, headMul: 1.95 } },
+  { id: 'sapper',  name: 'Сапёр',      side: TEAM_CT, role: 'Защита', emblem: '✚', desc: 'Бесплатный набор сапёра и ускоренное разминирование.',
+    mods: { freeKit: true, defuseMul: 0.72 } },
+  { id: 'demol',   name: 'Подрывник',  side: TEAM_T, role: 'Атака', emblem: '✹', desc: '+1 осколочная граната на раунд, взрывы мощнее.',
+    mods: { fragBonus: 1, grenadePower: 1.15 } },
+  { id: 'medic',   name: 'Медик',      side: 2, role: 'Поддержка', emblem: '✚', desc: '+25 здоровья и медленная регенерация в бою.',
+    mods: { hpBonus: 25, hpRegen: 2.2 } },
+  { id: 'scout',   name: 'Разведчик',  side: 2, role: 'Атака', emblem: '➤', desc: '+12% скорости, +1 запас гранат.',
+    mods: { speedMul: 1.12, grenadeBonus: 1 } },
+  { id: 'heavy',   name: 'Тяжёлый',    side: 2, role: 'Штурм', emblem: '■', desc: '+20 здоровья, но чуть медленнее.',
+    mods: { hpBonus: 20, speedMul: 0.94, armorStart: 50 } },
+  { id: 'comms',   name: 'Связист',    side: 2, role: 'Экономика', emblem: '◈', desc: '+200 ₽ к стартовому капиталу и +150 ₽ каждый раунд.',
+    mods: { moneyStart: 200, moneyPerRound: 150 } },
+];
+function opAvailable(op, team) { return op.side === 2 || op.side === team; }
+
+/* =====================================================================
+   КАРТЫ (3 варианта, оригинальные планировки)
+   ===================================================================== */
+function buildMapData(v) {
+  const W = 40, H = 24;
+  const g = Array.from({ length: H }, () => Array(W).fill('#'));
+  const carve = (r1, c1, r2, c2, ch) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) g[r][c] = ch; };
+  carve(3, 2, 4, 36, '.'); carve(11, 2, 12, 36, '.'); carve(19, 2, 20, 36, '.');
+  carve(8, 1, 14, 7, 'K'); carve(8, 33, 14, 38, 'T');
+  let crates, plantA, plantB;
+  if (v === 0) {
+    carve(1, 1, 4, 5, 'A'); carve(19, 1, 22, 5, 'B');
+    for (const c of [7, 15, 31, 36]) carve(5, c, 10, c, '.');
+    for (const c of [7, 25, 31, 36]) carve(13, c, 18, c, '.');
+    crates = [[11, 22], [12, 18], [12, 25], [3, 13], [3, 27], [19, 13], [19, 27], [12, 9], [12, 34], [10, 28], [11, 6], [4, 28], [20, 28]];
+    plantA = { r: 2, c: 3 }; plantB = { r: 21, c: 3 };
+  } else if (v === 1) {
+    carve(1, 9, 4, 13, 'A'); carve(19, 9, 22, 13, 'B');
+    for (const c of [4, 20, 31, 36]) carve(5, c, 10, c, '.');
+    for (const c of [4, 15, 26, 31, 36]) carve(13, c, 18, c, '.');
+    crates = [[11, 11], [12, 24], [3, 17], [3, 29], [19, 17], [19, 29], [12, 6], [10, 24], [4, 34], [20, 15], [11, 33], [4, 7], [20, 7]];
+    plantA = { r: 2, c: 11 }; plantB = { r: 21, c: 11 };
+  } else {
+    carve(1, 1, 4, 5, 'A'); carve(19, 9, 22, 13, 'B');
+    for (const c of [7, 13, 22, 31, 36]) carve(5, c, 10, c, '.');
+    for (const c of [7, 17, 25, 33, 36]) carve(13, c, 18, c, '.');
+    crates = [[11, 20], [12, 15], [3, 17], [3, 28], [19, 22], [19, 30], [12, 9], [10, 34], [4, 34], [20, 26], [11, 28], [20, 5], [4, 12]];
+    plantA = { r: 2, c: 3 }; plantB = { r: 21, c: 11 };
+  }
+  for (const [r, c] of crates) if (g[r] && g[r][c] === '.') g[r][c] = 'C';
+  return {
+    w: W, h: H, g,
+    zones: {
+      ctSpawn: { r1: 8, c1: 1, r2: 14, c2: 7 },
+      tSpawn: { r1: 8, c1: 33, r2: 14, c2: 38 },
+      sites: [
+        { name: 'A', r1: 1, c1: plantA.c - 2, r2: 4, c2: plantA.c + 2, plant: plantA },
+        { name: 'B', r1: 19, c1: plantB.c - 2, r2: 22, c2: plantB.c + 2, plant: plantB },
+      ],
+    },
+  };
+}
+const PALETTES = [
+  { floorA: '#5b5142', floorB: '#554c3e', floorLine: 'rgba(0,0,0,0.10)', wall: '#8c7c64', wallTop: '#a08f75', wallSide: '#463c2e', crate: '#7a5a2c', crateTop: '#9a7440', site: 'rgba(255,170,60,0.12)', siteLine: 'rgba(255,180,70,0.5)', tint: 'rgba(255,190,120,0.04)' },
+  { floorA: '#242b35', floorB: '#20262f', floorLine: 'rgba(0,0,0,0.16)', wall: '#3c4757', wallTop: '#4d5b6f', wallSide: '#171c24', crate: '#57452a', crateTop: '#73603a', site: 'rgba(90,170,255,0.10)', siteLine: 'rgba(110,200,255,0.45)', tint: 'rgba(80,140,255,0.05)' },
+  { floorA: '#2e3a44', floorB: '#2a353e', floorLine: 'rgba(0,0,0,0.14)', wall: '#4c5c6a', wallTop: '#607485', wallSide: '#1f2a32', crate: '#6a4d2a', crateTop: '#87663a', site: 'rgba(255,170,60,0.12)', siteLine: 'rgba(255,180,70,0.45)', tint: 'rgba(120,210,255,0.04)' },
+];
+let MAP = null, PAL = PALETTES[0], MAP_ID = 0;
+let minimapCv = null;
+const WORLD_W_MAX = 40 * TS, WORLD_H_MAX = 24 * TS;
+function selectMap(id) {
+  MAP_ID = id;
+  MAP = buildMapData(id);
+  MAP.solidCh = ch => ch === '#' || ch === 'C';
+  MAP.solidAt = (r, c) => r < 0 || c < 0 || r >= MAP.h || c >= MAP.w || MAP.solidCh(MAP.g[r][c]);
+  PAL = PALETTES[id];
+  // мини-карта для радара
+  minimapCv = document.createElement('canvas');
+  minimapCv.width = MAP.w * 4; minimapCv.height = MAP.h * 4;
+  const m = minimapCv.getContext('2d');
+  m.fillStyle = 'rgba(10,16,26,0.85)'; m.fillRect(0, 0, minimapCv.width, minimapCv.height);
+  for (let r = 0; r < MAP.h; r++) for (let c = 0; c < MAP.w; c++) {
+    const ch = MAP.g[r][c];
+    if (ch === '#') continue;
+    m.fillStyle = ch === 'C' ? '#6d5a3a' : (ch === 'A' || ch === 'B') ? '#8a6a3a' : (ch === 'K') ? '#2f5f8c' : (ch === 'T') ? '#8c4a33' : '#3a4757';
+    m.fillRect(c * 4, r * 4, 4, 4);
+  }
+}
+const TCMap = (r, c) => ({ x: c * TS + TS / 2, y: r * TS + TS / 2 });
+const SPAWNS = {
+  [TEAM_CT]: [[11, 3], [10, 5], [12, 5], [9, 3], [13, 3]],
+  [TEAM_T]:  [[11, 35], [10, 37], [12, 37], [9, 35], [13, 35]],
+};
+
+/* =====================================================================
+   ПУТЬ (BFS) + ЛИНИЯ ВИДИМОСТИ
+   ===================================================================== */
+const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function findPath(sr, sc, tr, tc2) {
+  if (sr === tr && sc === tc2) return [];
+  if (MAP.solidAt(tr, tc2) || MAP.solidAt(sr, sc)) return null;
+  const w = MAP.w, h = MAP.h;
+  const prev = new Int16Array(w * h).fill(-2);
+  const q = [sr * w + sc];
+  prev[sr * w + sc] = -1;
+  let head = 0, found = false;
+  const goal = tr * w + tc2;
+  while (head < q.length) {
+    const cur = q[head++];
+    if (cur === goal) { found = true; break; }
+    const r = (cur / w) | 0, c = cur % w;
+    for (let k = 0; k < 4; k++) {
+      const nr = r + DIRS4[k][0], nc = c + DIRS4[k][1];
+      if (MAP.solidAt(nr, nc)) continue;
+      const ni = nr * w + nc;
+      if (prev[ni] !== -2) continue;
+      prev[ni] = cur; q.push(ni);
+    }
+  }
+  if (!found) return null;
+  const path = [];
+  let cur = goal;
+  while (cur !== -1) { path.push([(cur / w) | 0, cur % w]); cur = prev[cur]; }
+  path.reverse();
+  return path;
+}
+function segBlockedBySmoke(x1, y1, x2, y2) {
+  if (typeof smokes === 'undefined') return false;
+  for (const s of smokes) {
+    if (s.r < 20) continue;
+    const dx = x2 - x1, dy = y2 - y1;
+    const l2 = dx * dx + dy * dy || 1;
+    let t = ((s.x - x1) * dx + (s.y - y1) * dy) / l2;
+    t = clamp(t, 0, 1);
+    const px = x1 + dx * t, py = y1 + dy * t;
+    if (dist2(px, py, s.x, s.y) < s.r * s.r * 0.8) return true;
+  }
+  return false;
+}
+function hasLOS(x1, y1, x2, y2) {
+  let dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) return true;
+  if (segBlockedBySmoke(x1, y1, x2, y2)) return false;
+  dx /= len; dy /= len;
+  let t = 0;
+  while (t < len) {
+    t += 12;
+    if (t > len) break;
+    const px = x1 + dx * t, py = y1 + dy * t;
+    if (MAP.solidAt(Math.floor(py / TS), Math.floor(px / TS))) return false;
+  }
+  return true;
+}
+function segBlockedByWall(x1, y1, x2, y2) {
+  let dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) return false;
+  dx /= len; dy /= len;
+  let t = 0;
+  while (t < len) {
+    t += 12;
+    if (t > len) break;
+    if (MAP.solidAt(Math.floor((y1 + dy * t) / TS), Math.floor((x1 + dx * t) / TS))) return true;
+  }
+  return false;
+}
+let smokes = [];
+
+/* =====================================================================
+   СОСТОЯНИЕ МАТЧА
+   ===================================================================== */
+const MATCH_TO_WIN = 4;
+const BUY_TIME = 18;
+const ROUND_TIME = 110;
+const BOMB_TIME = 40;
+const PLANT_TIME = 3.0;
+const DEFUSE_TIME = 5.0;
+const DEFUSE_KIT_TIME = 3.5;
+const G = {
+  mode: 'menu', phase: 'buy', round: 0, scores: { [TEAM_CT]: 0, [TEAM_T]: 0 }, timer: 0,
+  playerTeam: TEAM_CT, operator: OPERATORS[0],
+  lossStreak: { [TEAM_CT]: 0, [TEAM_T]: 0 }, tSite: 0,
+  bomb: { state: 'none', carrier: null, x: 0, y: 0, timer: 0, siteName: null, exploded: false, defused: false },
+  plantProgress: 0, defuseProgress: 0, defuseActor: null,
+  roundOverTimer: 0, roundOverText: '', buyOpen: false, scoreboard: false,
+  killFeed: [], time: 0, cam: { x: 0, y: 0 }, shake: 0, flash: 0, hurtFlash: 0,
+  hitMark: 0, hitMarkKill: false, dmgInd: [], matchWinner: -1,
+  buyTab: 'rifle', buyCat: 'rifle', paused: false, pausedFromBuy: false,
+};
+let player = null, bots = [], allEnts = [];
+let bullets = [], particles = [], texts = [], bloodDecals = [], grenades = [], flashes = [], droppedGuns = [];
+let ebullets = []; // не используется, для совместимости
+
+function makeEnt(team, name, isPlayer, op) {
+  const mods = op ? op.mods : {};
+  return {
+    team, name, isPlayer: !!isPlayer, op: op || null,
+    x: 0, y: 0, r: 13, angle: 0, hp: 100, maxHp: 100, armor: 0, alive: true,
+    speed: 205 * (mods.speedMul || 1), velX: 0, velY: 0,
+    weapons: [], active: 0, grenades: { frag: 0, smoke: 0, flash: 0 }, hasBomb: false, hasKit: false,
+    money: 800 + (mods.moneyStart || 0), kills: 0, deaths: 0, score: 0,
+    reloading: 0, cooldown: 0, recoil: 0, flash: 0, hitT: 0, deadT: 0,
+    channel: null, isChanneling: false, hpRegen: mods.hpRegen || 0,
+    ai: { target: null, react: 0, strafe: 1, strafeT: 0, repathT: 0, path: [], pathIdx: 0, pathGoalR: -1, pathGoalC: -1, goal: null, thinkT: 0, plantT: 0, defuseT: 0, role: null, lastSeen: null },
+  };
+}
+function curWeapon(ent) { return ent.weapons[ent.active] || ent.weapons[0]; }
+function curDef(ent) { const w = curWeapon(ent); return w ? w.def : KNIFE; }
+function giveWeapon(ent, def) {
+  if (typeof def === 'number') def = WEAPONS[def];
+  const w = { def, mag: def.mag, reserve: def.reserve };
+  if (def.slot >= 0) {
+    const idx = ent.weapons.findIndex(x => x.def.slot === def.slot);
+    if (idx >= 0) { ent.weapons[idx] = w; ent.weapons.sort((a, b) => a.def.slot - b.def.slot); return w; }
+  }
+  ent.weapons.push(w);
+  ent.weapons.sort((a, b) => a.def.slot - b.def.slot);
+  return w;
+}
+function switchWeapon(ent, idx) {
+  if (idx < 0 || idx >= ent.weapons.length || idx === ent.active) return;
+  ent.active = idx; ent.reloading = 0; ent.cooldown = Math.max(ent.cooldown, 0.22);
+  if (ent.isPlayer) tone(500, 0.05, 'sine', 0.03);
+}
+function nextOwnedSlot(ent, dir) {
+  const n = ent.weapons.length;
+  if (n <= 1) return -1;
+  for (let step = 1; step <= n; step++) {
+    const idx = ((ent.active + dir * step) % n + n) % n;
+    if (idx !== ent.active) return idx;
+  }
+  return -1;
+}
+function bestWeaponIndex(ent) {
+  let best = 0, v = -1;
+  ent.weapons.forEach((w, i) => {
+    const d = w.def; let score = d.slot * 10 + d.dmg * 0.2 + d.mag * 0.1;
+    if (score > v) { v = score; best = i; }
+  });
+  return best;
+}
+
+/* =====================================================================
+   КОЛЛИЗИИ
+   ===================================================================== */
+function circleBlocked(x, y, r) {
+  const r1 = Math.floor((y - r) / TS), r2 = Math.floor((y + r) / TS);
+  const c1 = Math.floor((x - r) / TS), c2 = Math.floor((x + r) / TS);
+  for (let rr = r1; rr <= r2; rr++) for (let cc = c1; cc <= c2; cc++) {
+    if (!MAP.solidAt(rr, cc)) continue;
+    const nx = clamp(x, cc * TS, cc * TS + TS), ny = clamp(y, rr * TS, rr * TS + TS);
+    if (dist2(x, y, nx, ny) < r * r) return true;
+  }
+  return false;
+}
+function moveCircle(ent, dx, dy) {
+  const nx = ent.x + dx;
+  if (!circleBlocked(nx, ent.y, ent.r)) ent.x = nx;
+  else ent.x = clamp(ent.x, ent.r + 1, WORLD_W_MAX - ent.r - 1);
+  const ny = ent.y + dy;
+  if (!circleBlocked(ent.x, ny, ent.r)) ent.y = ny;
+  else ent.y = clamp(ent.y, ent.r + 1, WORLD_H_MAX - ent.r - 1);
+}
+const cellOf = (x, y) => ({ r: Math.floor(y / TS), c: Math.floor(x / TS) });
+function siteAtPoint(x, y) {
+  const c = cellOf(x, y);
+  for (const s of MAP.zones.sites) if (c.r >= s.r1 && c.r <= s.r2 && c.c >= s.c1 && c.c <= s.c2) return s;
+  return null;
+}
+function holdPointFor() {
+  const site = siteAtPoint(G.bomb.x, G.bomb.y);
+  if (!site) return { x: G.bomb.x, y: G.bomb.y };
+  return site.name === 'A' ? TCMap(3, site.plant.c + 4) : TCMap(19, site.plant.c + 4);
+}
+
+/* =====================================================================
+   ЧАСТИЦЫ / КРОВЬ
+   ===================================================================== */
+function addText(x, y, text, color, size) { texts.push({ x, y, text, color: color || '#fff', size: size || 14, life: 0.95, max: 0.95, vy: -36 }); }
+function addKillFeed(killer, victim, weapon, head, kTeam, vTeam) {
+  G.killFeed.push({ killer, victim, weapon, head: !!head, kTeam, vTeam, t: 5 });
+  if (G.killFeed.length > 5) G.killFeed.shift();
+}
+function spawnParticle(p) { particles.push(p); }
+function blood(x, y, team, n, power) {
+  const col = team === TEAM_CT ? '#8a1520' : '#7d1a12';
+  for (let i = 0; i < (n || 8); i++) {
+    const a = rand(0, TAU), sp = rand(40, (power || 200));
+    spawnParticle({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.25, 0.7), max: 0.7, color: col, size: rand(1.5, 3.6), grav: 0 });
+  }
+  for (let i = 0; i < 2; i++) {
+    if (bloodDecals.length > 140) bloodDecals.shift();
+    bloodDecals.push({ x: x + rand(-8, 8), y: y + rand(-8, 8), r: rand(5, 14), a: 0.42, c: team === TEAM_CT ? '#5c1018' : '#5a120c' });
+  }
+  // гиб
+  spawnParticle({ x: x + rand(-4, 4), y: y + rand(-4, 4), vx: rand(-60, 60), vy: rand(-60, 60), life: 1.6, max: 1.6, color: col, size: 10, gib: true });
+}
+
+/* =====================================================================
+   СТРЕЛЬБА
+   ===================================================================== */
+function fireWeapon(ent) {
+  const w = curWeapon(ent);
+  if (!w) return;
+  const def = w.def;
+  if (ent.cooldown > 0 || ent.reloading > 0 || ent.isChanneling) return;
+  if (def.melee) {
+    ent.cooldown = def.rate;
+    for (const o of allEnts) {
+      if (!o.alive || o.team === ent.team) continue;
+      const d = Math.hypot(o.x - ent.x, o.y - ent.y);
+      if (d < def.range + o.r && Math.abs(angDiff(Math.atan2(o.y - ent.y, o.x - ent.x), ent.angle)) < 0.95) hurtEnt(o, def.dmg, ent, def, false);
+    }
+    sfx.shoot('melee', true);
+    return;
+  }
+  if (w.mag <= 0) { tryReload(ent); return; }
+  w.mag--;
+  ent.cooldown = 1 / def.rate;
+  ent.flash = 0.05;
+  const mods = ent.op ? ent.op.mods : {};
+  const spreadMul = mods.spreadMul || 1;
+  const moving = Math.hypot(ent.velX, ent.velY) > 25;
+  const spreadDeg = def.spread * (ent.isPlayer ? 1 : 1.3) * spreadMul * (moving ? 1.5 : 1) + ent.recoil * 2.2;
+  const a0 = ent.angle;
+  const bx = ent.x + Math.cos(a0) * 22, by = ent.y + Math.sin(a0) * 22;
+  for (let i = 0; i < def.pellets; i++) {
+    const a = a0 + (def.pellets > 1 ? rand(-1, 1) * spreadDeg * Math.PI / 180 : rand(-1, 1) * spreadDeg * Math.PI / 180);
+    bullets.push({ x: bx, y: by, vx: Math.cos(a) * def.speed, vy: Math.sin(a) * def.speed, dmg: def.dmg * (def.pellets > 1 ? 1 : 1), owner: ent, team: ent.team, traveled: 0, maxRange: def.range, def });
+  }
+  for (let i = 0; i < 4; i++) {
+    const pa = a0 + rand(-0.35, 0.35), sp = rand(40, 170);
+    spawnParticle({ x: bx, y: by, vx: Math.cos(pa) * sp, vy: Math.sin(pa) * sp, life: 0.13, max: 0.13, color: '#ffe3a0', size: rand(1.5, 3.2) });
+  }
+  ent.recoil = Math.min(ent.recoil + (def.slot >= 4 ? 0.5 : def.slot === 3 ? 0.32 : 0.22), 2.3);
+  sfx.shoot(def.cat, def.silent);
+  if (ent.isPlayer) G.shake = Math.min(G.shake + (def.slot === 4 ? 5 : def.cat === 'lmg' ? 2.6 : 1.3), 12);
+}
+function tryReload(ent) {
+  const w = curWeapon(ent);
+  if (!w || w.def.melee || ent.reloading > 0 || ent.isChanneling) return;
+  if (w.mag >= w.def.mag || w.reserve <= 0) return;
+  ent.reloading = w.def.reload;
+  if (ent.isPlayer) tone(300, 0.08, 'sine', 0.03);
+}
+function finishReload(ent) {
+  const w = curWeapon(ent);
+  if (!w || w.def.melee) return;
+  const take = Math.min(w.def.mag - w.mag, w.reserve);
+  w.mag += take; w.reserve -= take;
+}
+function hurtEnt(victim, dmg, attacker, def, head) {
+  if (!victim.alive) return;
+  let finalDmg = dmg;
+  if (victim.armor > 0) {
+    const absorbed = Math.min(victim.armor, Math.round(finalDmg * 0.45));
+    victim.armor -= absorbed; finalDmg -= absorbed * 0.5;
+  }
+  victim.hp -= finalDmg;
+  victim.flash = 0.16; victim.hitT = 2.5;
+  blood(victim.x, victim.y, victim.team, head ? 6 : 4, 160);
+  sfx.hit();
+  if (attacker && attacker.isPlayer) {
+    G.hitMark = 0.16; G.hitMarkKill = victim.hp <= 0;
+    if (victim.hp > 0) addText(victim.x, victim.y - 26, '-' + Math.round(finalDmg), '#ffd166', 13);
+  }
+  if (victim.isPlayer) {
+    G.shake = Math.min(G.shake + 6, 16); G.hurtFlash = Math.max(G.hurtFlash, 0.6);
+    sfx.hurt();
+    const ang = attacker ? Math.atan2(attacker.y - victim.y, attacker.x - victim.x) : 0;
+    G.dmgInd.push({ ang, t: 1.3 });
+  }
+  if (victim.hp <= 0) killEnt(victim, attacker, def, head);
+}
+function killEnt(victim, attacker, def, head) {
+  if (!victim.alive) return;
+  victim.alive = false; victim.hp = 0; victim.deaths++; victim.velX = 0; victim.velY = 0; victim.deadT = 0;
+  blood(victim.x, victim.y, victim.team, 9, 230); blood(victim.x, victim.y, victim.team, 7, 170);
+  sfx.death();
+  if (victim.hasBomb) {
+    victim.hasBomb = false;
+    if (G.bomb.state === 'carried' || G.bomb.state === 'dropped') {
+      G.bomb.state = 'dropped'; G.bomb.carrier = null; G.bomb.x = victim.x; G.bomb.y = victim.y;
+      addText(victim.x, victim.y - 40, 'БОМБА ПОТЕРЯНА!', '#ff6b6b', 15);
+    }
+  }
+  if (attacker && attacker !== victim) {
+    attacker.kills++; attacker.score += head ? 500 : 300;
+    attacker.money = Math.min(16000, attacker.money + 300);
+    addKillFeed(attacker.name, victim.name, def ? def.name : '—', head, attacker.team, victim.team);
+    if (attacker.isPlayer) { sfx.kill(); addText(victim.x, victim.y - 30, '+300 ₽', '#ffe066', 15); }
+  } else {
+    addKillFeed(null, victim.name, def ? def.name : '—', false, victim.team, victim.team);
+  }
+  if (victim.isPlayer) { G.hurtFlash = 0.8; }
+  // дропы: гранаты и нож падают
+  if (victim.grenades.frag + victim.grenades.smoke + victim.grenades.flash > 0) {
+    droppedGuns.push({ x: victim.x + rand(-8, 8), y: victim.y + rand(-6, 6), frag: victim.grenades.frag, smoke: victim.grenades.smoke, flash: victim.grenades.flash, t: 30 });
+  }
+}
+
+/* =====================================================================
+   ГРАНАТЫ
+   ===================================================================== */
+function throwGrenade(ent, type) {
+  if (ent.grenades[type] <= 0) return;
+  ent.grenades[type]--;
+  const speed = 520 + Math.hypot(ent.velX, ent.velY) * 0.3;
+  const a = ent.angle;
+  grenades.push({ type, x: ent.x + Math.cos(a) * 20, y: ent.y + Math.sin(a) * 20, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, fuse: type === 'frag' ? 1.7 : type === 'flash' ? 1.9 : 2.2, owner: ent, team: ent.team });
+  sfx.bounce();
+}
+function updateGrenades(dt) {
+  for (let i = grenades.length - 1; i >= 0; i--) {
+    const g = grenades[i];
+    g.fuse -= dt;
+    const f = Math.exp(-dt * 1.1);
+    g.vx *= f; g.vy *= f;
+    const nx = g.x + g.vx * dt, ny = g.y + g.vy * dt;
+    let bounced = false;
+    if (circleBlocked(nx, g.y, 4)) { g.vx = -g.vx * 0.55; bounced = true; } else g.x = nx;
+    if (circleBlocked(g.x, ny, 4)) { g.vy = -g.vy * 0.55; bounced = true; } else g.y = ny;
+    if (bounced && Math.hypot(g.vx, g.vy) > 60) sfx.bounce();
+    const sp = Math.hypot(g.vx, g.vy);
+    if (sp < 14) { g.vx = 0; g.vy = 0; }
+    if (g.fuse <= 0) {
+      detonateGrenade(g);
+      grenades.splice(i, 1);
+    }
+  }
+}
+function detonateGrenade(g) {
+  const ownerMods = g.owner && g.owner.op ? g.owner.op.mods : {};
+  if (g.type === 'frag') {
+    const power = ownerMods.grenadePower || 1;
+    const rad = 175 * power;
+    for (let k = 0; k < 70; k++) {
+      const a = rand(0, TAU), sp = rand(40, 480);
+      spawnParticle({ x: g.x, y: g.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.25, 0.8), max: 0.8, color: k % 3 === 0 ? '#ffd9a0' : k % 3 === 1 ? '#ff8a3d' : '#ff4d2e', size: rand(2, 5.5) });
+    }
+    if (bloodDecals.length > 140) bloodDecals.shift();
+    bloodDecals.push({ x: g.x, y: g.y, r: 26, a: 0.3, c: '#17110c' });
+    for (const e of allEnts) {
+      if (!e.alive) continue;
+      const d = Math.hypot(e.x - g.x, e.y - g.y);
+      if (d < rad) {
+        if (segBlockedByWall(g.x, g.y, e.x, e.y)) continue;
+        const dmg = (58 * power) * (1 - d / rad * 0.8);
+        hurtEnt(e, dmg, g.owner, null, false);
+      }
+    }
+    G.shake = Math.max(G.shake, 14); G.flash = Math.max(G.flash, 0.35);
+    sfx.grenade();
+  } else if (g.type === 'smoke') {
+    smokes.push({ x: g.x, y: g.y, r: 0, target: 92, t: 0, life: 15, maxLife: 15 });
+    for (let k = 0; k < 26; k++) spawnParticle({ x: g.x, y: g.y, vx: rand(-70, 70), vy: rand(-70, 70), life: rand(1.5, 2.8), max: 2.8, color: '#d8dde4', size: rand(5, 10), soft: true });
+    sfx.smoke();
+  } else if (g.type === 'flash') {
+    for (let k = 0; k < 22; k++) spawnParticle({ x: g.x, y: g.y, vx: rand(-260, 260), vy: rand(-260, 260), life: rand(0.2, 0.5), max: 0.5, color: '#ffffff', size: rand(2, 4) });
+    flashes.push({ x: g.x, y: g.y, r: 280, t: 0.45 });
+    for (const e of allEnts) {
+      if (!e.alive || e.team === g.team) continue;
+      const d = Math.hypot(e.x - g.x, e.y - g.y);
+      if (d > 360) continue;
+      const facing = e.isPlayer ? (angDiff(Math.atan2(g.y - e.y, g.x - e.x), e.angle)) : 0;
+      if (e.isPlayer) {
+        if (Math.abs(facing) < 1.4 || d < 120) {
+          G.flash = Math.max(G.flash, 1.2); G.flashTime = 1.4; G.shake = Math.max(G.shake, 5);
+        }
+      } else {
+        e.stunned = Math.max(e.stunned || 0, 2.2 + (d < 140 ? 1 : 0));
+        e.ai.target = null;
+      }
+    }
+    G.shake = Math.max(G.shake, 6);
+    sfx.flashbang();
+  }
+}
+function updateSmokes(dt) {
+  for (let i = smokes.length - 1; i >= 0; i--) {
+    const s = smokes[i];
+    s.t += dt; s.life -= dt;
+    s.r = Math.min(s.target, s.r + dt * 80);
+    if (s.life <= 0) s.r -= dt * 70;
+    if (s.r <= 0) smokes.splice(i, 1);
+  }
+  for (let i = flashes.length - 1; i >= 0; i--) {
+    flashes[i].t -= dt;
+    if (flashes[i].t <= 0) flashes.splice(i, 1);
+  }
+  if (G.flashTime > 0) G.flashTime = Math.max(0, G.flashTime - dt);
+  // дымка частиц
+  for (const s of smokes) {
+    if (Math.random() < dt * 30) {
+      const a = rand(0, TAU), r = rand(0, s.r * 0.9);
+      spawnParticle({ x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r, vx: rand(-14, 14), vy: rand(-14, 14), life: rand(1.2, 2.2), max: 2.2, color: '#cfd6de', size: rand(8, 15), soft: true });
+    }
+  }
+}
+
+/* =====================================================================
+   ВВОД
+   ===================================================================== */
+const keys = {};
+const mouse = { x: 0, y: 0, down: false };
+function bindInput() {
+  window.addEventListener('keydown', ev => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(ev.code)) ev.preventDefault();
+    keys[ev.code] = true;
+    if (ev.repeat || G.mode !== 'playing' || G.paused) return;
+    if (ev.code === 'KeyB') {
+      if (G.buyOpen) { G.buyOpen = false; closeBuy(); }
+      else if (G.phase === 'buy') { mouse.down = false; openBuy(); }
+      else setFlash('ЗАКУПКА — ТОЛЬКО В ПЕРВЫЕ 18 СЕКУНД РАУНДА', '#ffb347');
+    }
+    if (ev.code === 'Tab') { G.scoreboard = true; sbEl.classList.add('show'); updateScoreboard(); }
+    if (ev.code === 'KeyR') tryReload(player);
+    if (ev.code === 'KeyP' || ev.code === 'Escape') { if (G.buyOpen && ev.code === 'Escape') { G.buyOpen = false; closeBuy(); } else pauseGame(); }
+    if (ev.code === 'KeyG') throwGrenade(player, 'frag');
+    if (ev.code === 'KeyF') throwGrenade(player, 'smoke');
+    if (ev.code === 'KeyC') throwGrenade(player, 'flash');
+    if (ev.code === 'KeyQ') { const n = nextOwnedSlot(player, -1); if (n >= 0) switchWeapon(player, n); }
+    if (/^Digit[1-9]$/.test(ev.code)) {
+      const k = +ev.code.slice(5);
+      const idx = player.weapons.findIndex(w => w.def.slot === k);
+      if (idx >= 0) switchWeapon(player, idx);
+    }
+  });
+  window.addEventListener('keyup', ev => { keys[ev.code] = false; if (ev.code === 'Tab') { G.scoreboard = false; sbEl.classList.remove('show'); } });
+  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
+  canvas.addEventListener('mousemove', ev => { mouse.x = ev.clientX; mouse.y = ev.clientY; });
+  canvas.addEventListener('mousedown', ev => { if (ev.button === 0) { mouse.down = true; initAudio(); } });
+  window.addEventListener('mouseup', ev => { if (ev.button === 0) mouse.down = false; });
+  canvas.addEventListener('contextmenu', ev => ev.preventDefault());
+  canvas.addEventListener('wheel', ev => {
+    if (G.mode !== 'playing' || !player.alive || G.buyOpen) return;
+    ev.preventDefault();
+    const n = nextOwnedSlot(player, ev.deltaY > 0 ? 1 : -1);
+    if (n >= 0) switchWeapon(player, n);
+  }, { passive: false });
+  window.addEventListener('resize', resize);
+}
+
+/* =====================================================================
+   ИГРОК
+   ===================================================================== */
+function updatePlayer(dt) {
+  const p = player;
+  if (!p.alive) return;
+  if (p.stunned > 0) { p.stunned -= dt; p.velX = 0; p.velY = 0; return; }
+  const wx = mouse.x + G.cam.x, wy = mouse.y + G.cam.y;
+  p.angle = Math.atan2(wy - p.y, wx - p.x);
+  if (p.hpRegen && p.hp < p.maxHp && p.alive) p.hp = Math.min(p.maxHp, p.hp + p.hpRegen * dt);
+  let ix = 0, iy = 0;
+  if (keys['KeyD']) ix += 1;
+  if (keys['KeyA']) ix -= 1;
+  if (keys['KeyS']) iy += 1;
+  if (keys['KeyW']) iy -= 1;
+  const il = Math.hypot(ix, iy);
+  if (il > 0) { ix /= il; iy /= il; }
+  const w = curWeapon(p);
+  let speed = p.speed * (w ? (w.def.moveMul || 1) : 1);
+  if (keys['ShiftLeft'] || keys['ShiftRight']) speed *= 0.55;
+  const channeling = p.isChanneling;
+  if (!channeling) {
+    p.velX = ix * speed; p.velY = iy * speed;
+    moveCircle(p, p.velX * dt, p.velY * dt);
+    if (il > 0 && p.channel) cancelChannel(p);
+  } else { p.velX = 0; p.velY = 0; }
+  // стрельба
+  if (mouse.down && !channeling) {
+    const def = w ? w.def : KNIFE;
+    if (p.cooldown <= 0) {
+      fireWeapon(p);
+      if (!def.auto) mouse.down = false;
+    }
+  }
+  // взаимодействие E
+  if (keys['KeyE'] && !channeling) tryStartChannel(p);
+  else if (!keys['KeyE'] && channeling) cancelChannel(p);
+}
+function tryStartChannel(ent) {
+  const bomb = G.bomb;
+  if (ent.team === TEAM_T && bomb.state === 'dropped' && dist2(ent.x, ent.y, bomb.x, bomb.y) < 40 * 40) {
+    bomb.state = 'carried'; bomb.carrier = ent; ent.hasBomb = true;
+    if (ent.isPlayer) { addText(ent.x, ent.y - 30, 'Бомба подобрана', '#ffd166', 14); tone(600, 0.08, 'sine', 0.04); }
+    return;
+  }
+  if (ent.team === TEAM_T && ent.hasBomb && G.phase === 'round' && bomb.state === 'carried' && bomb.carrier === ent) {
+    const site = siteAtPoint(ent.x, ent.y);
+    if (site) { ent.channel = { type: 'plant', t: 0, max: PLANT_TIME, site }; ent.isChanneling = true; if (ent.isPlayer) addText(ent.x, ent.y - 30, 'Закладка...', '#ffd166', 14); return; }
+  }
+  if (ent.team === TEAM_CT && bomb.state === 'planted' && dist2(ent.x, ent.y, bomb.x, bomb.y) < 46 * 46) {
+    const mul = ent.op && ent.op.mods.defuseMul ? ent.op.mods.defuseMul : 1;
+    const dur = (ent.hasKit ? DEFUSE_KIT_TIME : DEFUSE_TIME) * mul;
+    ent.channel = { type: 'defuse', t: 0, max: dur }; ent.isChanneling = true; G.defuseActor = ent; return;
+  }
+  // подбор гранат с земли
+  if (!ent.isPlayer) return;
+  for (let i = droppedGuns.length - 1; i >= 0; i--) {
+    const d = droppedGuns[i];
+    if (dist2(ent.x, ent.y, d.x, d.y) < 36 * 36) {
+      ent.grenades.frag = Math.min(4, ent.grenades.frag + (d.frag || 0));
+      ent.grenades.smoke = Math.min(4, ent.grenades.smoke + (d.smoke || 0));
+      ent.grenades.flash = Math.min(4, ent.grenades.flash + (d.flash || 0));
+      droppedGuns.splice(i, 1); tone(700, 0.06, 'sine', 0.04);
+      addText(ent.x, ent.y - 28, 'Гранаты подобраны', '#a8e6a0', 13);
+    }
+  }
+}
+function cancelChannel(ent) {
+  if (!ent.channel) return;
+  ent.channel = null; ent.isChanneling = false;
+  if (G.defuseActor === ent) { G.defuseActor = null; G.defuseProgress = 0; }
+  if (ent.team === TEAM_T) G.plantProgress = 0;
+}
+
+/* =====================================================================
+   БОТЫ (ИИ)
+   ===================================================================== */
+function botThink(b, dt) {
+  const ai = b.ai;
+  ai.thinkT -= dt;
+  if (ai.thinkT > 0) return;
+  ai.thinkT = 0.12 + Math.random() * 0.08;
+  if (b.stunned > 0) { ai.target = null; return; }
+  const w = curWeapon(b);
+  const def = w ? w.def : KNIFE;
+  const maxRange = def.melee ? 60 : def.range * 0.92;
+  let best = null, bestD = 1e9;
+  for (const o of allEnts) {
+    if (!o.alive || o.team === b.team) continue;
+    const d = Math.hypot(o.x - b.x, o.y - b.y);
+    if (d > maxRange) continue;
+    if (d < 70 || hasLOS(b.x, b.y, o.x, o.y)) { if (d < bestD) { bestD = d; best = o; } }
+  }
+  if (best && ai.target !== best) ai.react = rand(0.2, 0.45);
+  ai.target = best;
+  // цель движения по ролям
+  let goal = null;
+  const bomb = G.bomb;
+  if (G.phase === 'buy') goal = null;
+  else if (b.team === TEAM_T) {
+    if (b.hasBomb && bomb.state === 'carried' && bomb.carrier === b) { const s = MAP.zones.sites[G.tSite]; goal = TCMap(s.plant.r, s.plant.c); }
+    else if (bomb.state === 'planted') goal = holdPointFor();
+    else if (bomb.state === 'dropped') goal = { x: bomb.x, y: bomb.y };
+    else { const s = MAP.zones.sites[G.tSite]; goal = ai.role === 'mid' ? TCMap(11, 20) : ai.role === 'support' ? TCMap(s.plant.r, s.plant.c + 3) : TCMap(s.plant.r + 1, s.plant.c + 1); }
+  } else {
+    if (bomb.state === 'planted') goal = { x: bomb.x, y: bomb.y };
+    else if (ai.role === 'holdA') goal = TCMap(3, 9);
+    else if (ai.role === 'holdB') goal = TCMap(19, 9);
+    else goal = TCMap(11, 16);
+  }
+  ai.goal = goal;
+}
+function botMoveAlong(b, goal, dt) {
+  const ai = b.ai;
+  if (!goal) return;
+  const gc = cellOf(goal.x, goal.y), bc = cellOf(b.x, b.y);
+  ai.repathT -= dt;
+  if (ai.path.length === 0 || ai.pathIdx >= ai.path.length || ai.repathT <= 0 || ai.pathGoalR !== gc.r || ai.pathGoalC !== gc.c) {
+    ai.repathT = 0.7 + Math.random() * 0.3;
+    const p = findPath(bc.r, bc.c, gc.r, gc.c);
+    if (p) { ai.path = p; ai.pathIdx = Math.min(1, p.length ? 1 : 0); ai.pathGoalR = gc.r; ai.pathGoalC = gc.c; }
+    else { ai.path = []; ai.pathIdx = 0; }
+  }
+  if (!ai.path.length) return;
+  const wp = ai.path[Math.min(ai.pathIdx, ai.path.length - 1)];
+  const wx = wp[1] * TS + TS / 2, wy = wp[0] * TS + TS / 2;
+  if (Math.hypot(wx - b.x, wy - b.y) < 14) { if (ai.pathIdx < ai.path.length - 1) ai.pathIdx++; return; }
+  const ang = Math.atan2(wy - b.y, wx - b.x);
+  const sp = b.speed * 0.95;
+  moveCircle(b, Math.cos(ang) * sp * dt, Math.sin(ang) * sp * dt);
+  b.velX = Math.cos(ang) * sp; b.velY = Math.sin(ang) * sp;
+}
+function botUpdate(b, dt) {
+  if (!b.alive) { b.deadT += dt; return; }
+  const ai = b.ai;
+  if (b.stunned > 0) { b.stunned -= dt; b.velX = 0; b.velY = 0; return; }
+  botThink(b, dt);
+  const w0 = curWeapon(b);
+  if (w0 && !w0.def.melee && w0.mag <= 0 && w0.reserve <= 0) { const ki = b.weapons.findIndex(x => x.def.melee); if (ki >= 0) switchWeapon(b, ki); }
+  const w = curWeapon(b);
+  const def = w ? w.def : KNIFE;
+  const tgt = ai.target;
+  let engaging = false;
+  if (tgt && tgt.alive) {
+    const dx = tgt.x - b.x, dy = tgt.y - b.y, d = Math.hypot(dx, dy);
+    const targetAng = Math.atan2(dy, dx);
+    const diff = angDiff(targetAng, b.angle);
+    const turn = 8.5 * dt;
+    b.angle += clamp(diff, -turn, turn);
+    if (Math.abs(diff) < 0.25) {
+      if (ai.react > 0) ai.react -= dt;
+      else if (b.cooldown <= 0 && b.reloading <= 0 && !b.isChanneling) {
+        if (!def.melee && w.mag <= 0) tryReload(b);
+        else if (d <= (def.melee ? 46 : def.range)) { if (d < 60 || hasLOS(b.x, b.y, tgt.x, tgt.y)) fireWeapon(b); }
+      }
+    }
+    engaging = true;
+    // иногда кидают гранату
+    if (G.phase === 'round' || G.phase === 'planted') {
+      if (b.grenadeCd === undefined) b.grenadeCd = rand(3, 8);
+      b.grenadeCd -= dt;
+      if (b.grenadeCd <= 0 && d > 150 && d < 420 && b.grenades.frag > 0) { throwGrenade(b, 'frag'); b.grenadeCd = rand(9, 18); }
+    }
+    ai.strafeT -= dt;
+    if (ai.strafeT <= 0) { ai.strafe *= -1; ai.strafeT = rand(0.4, 1.1); }
+    const ideal = def.melee ? 30 : def.slot === 4 ? 520 : def.slot === 3 ? 300 : def.slot === 2 ? 180 : 140;
+    let mvx = 0, mvy = 0;
+    if (d > ideal * 1.25) { mvx = Math.cos(targetAng); mvy = Math.sin(targetAng); }
+    else if (d < ideal * 0.6) { mvx = -Math.cos(targetAng); mvy = -Math.sin(targetAng); }
+    mvx += -Math.sin(targetAng) * ai.strafe * 0.75; mvy += Math.cos(targetAng) * ai.strafe * 0.75;
+    const ml = Math.hypot(mvx, mvy) || 1, sp = b.speed * 0.62;
+    moveCircle(b, (mvx / ml) * sp * dt, (mvy / ml) * sp * dt);
+    b.velX = (mvx / ml) * sp; b.velY = (mvy / ml) * sp;
+  }
+  // закладка/дефьюз
+  if (G.phase === 'round') {
+    if (b.team === TEAM_T && b.hasBomb && G.bomb.state === 'carried' && G.bomb.carrier === b) {
+      const site = siteAtPoint(b.x, b.y);
+      if (site && !engaging) {
+        ai.plantT += dt; b.isChanneling = true;
+        if (ai.plantT >= PLANT_TIME) { plantBomb(b, site); ai.plantT = 0; b.isChanneling = false; }
+      } else { ai.plantT = Math.max(0, ai.plantT - dt); b.isChanneling = false; }
+    } else if (b.team === TEAM_CT && G.bomb.state === 'planted') {
+      if (dist2(b.x, b.y, G.bomb.x, G.bomb.y) < 42 * 42 && !engaging) {
+        ai.defuseT += dt; b.isChanneling = true;
+        if (G.defuseActor === null || G.defuseActor === b) { G.defuseActor = b; G.defuseProgress = clamp(ai.defuseT / (b.hasKit ? DEFUSE_KIT_TIME : DEFUSE_TIME), 0, 1); }
+        if (ai.defuseT >= (b.hasKit ? DEFUSE_KIT_TIME : DEFUSE_TIME)) { defuseBomb(b); ai.defuseT = 0; b.isChanneling = false; }
+      } else { ai.defuseT = Math.max(0, ai.defuseT - dt); b.isChanneling = false; if (G.defuseActor === b) { G.defuseActor = null; G.defuseProgress = 0; } }
+    } else b.isChanneling = false;
+  } else b.isChanneling = false;
+  // бомба
+  if (b.team === TEAM_T && G.bomb.state === 'dropped' && dist2(b.x, b.y, G.bomb.x, G.bomb.y) < 32 * 32) {
+    G.bomb.state = 'carried'; G.bomb.carrier = b; b.hasBomb = true; addText(b.x, b.y - 30, 'Бомба поднята', '#ffd166', 13);
+  }
+  if (!b.isChanneling) {
+    const goal = ai.goal;
+    if (goal && G.phase !== 'buy') {
+      const inFight = tgt && Math.hypot(tgt.x - b.x, tgt.y - b.y) < 360;
+      if (!(inFight && engaging)) botMoveAlong(b, goal, dt);
+    }
+  }
+}
+
+/* =====================================================================
+   РАУНД / ЭКОНОМИКА
+   ===================================================================== */
+function resetRound() {
+  bullets = []; particles = []; texts = []; grenades = []; flashes = []; bloodDecals = []; smokes = []; droppedGuns = [];
+  allEnts.forEach((e, i) => {
+    const mods = e.op ? e.op.mods : {};
+    e.alive = true; e.hp = e.maxHp = 100 + (mods.hpBonus || 0); e.armor = mods.armorStart || 0;
+    e.velX = 0; e.velY = 0; e.flash = 0; e.hitT = 0; e.reloading = 0; e.cooldown = 0; e.recoil = 0; e.stunned = 0;
+    e.hasBomb = false; e.hasKit = !!mods.freeKit;
+    e.weapons = []; const knife = giveWeapon(e, KNIFE); const pid = e.team === TEAM_T ? 'Т-18' : 'СПН-9';
+    giveWeapon(e, W_BY_NAME[pid]); e.active = Math.max(0, e.weapons.findIndex(x => x.def.name === pid));
+    e.grenades = { frag: 1 + (mods.fragBonus || 0), smoke: 1, flash: 1 + (mods.grenadeBonus || 0) };
+    e.channel = null; e.isChanneling = false;
+    Object.assign(e.ai, { target: null, react: 0, path: [], pathIdx: 0, repathT: 0, pathGoalR: -1, pathGoalC: -1, goal: null, plantT: 0, defuseT: 0, role: null });
+    const sp = SPAWNS[e.team], t = TCMap(sp[i % sp.length][0], sp[i % sp.length][1]);
+    e.x = t.x; e.y = t.y; e.angle = e.team === TEAM_CT ? 0 : Math.PI;
+    if (mods.moneyPerRound) e.money = Math.min(16000, e.money + mods.moneyPerRound);
+  });
+  const tBots = bots.filter(b => b.team === TEAM_T), ctBots = bots.filter(b => b.team === TEAM_CT);
+  // сайт атаки Т
+  G.tSite = Math.random() < 0.5 ? 0 : 1;
+  const bombHolder = player.team === TEAM_T ? player : (tBots.length ? tBots[Math.floor(Math.random() * tBots.length)] : null);
+  if (bombHolder) { bombHolder.hasBomb = true; G.bomb = { state: 'carried', carrier: bombHolder, x: 0, y: 0, timer: BOMB_TIME, siteName: null, exploded: false, defused: false }; }
+  else G.bomb = { state: 'none', carrier: null, x: 0, y: 0, timer: BOMB_TIME, siteName: null, exploded: false, defused: false };
+  G.plantProgress = 0; G.defuseProgress = 0; G.defuseActor = null;
+  tBots.forEach((b, i) => { b.ai.role = b.hasBomb ? 'bomber' : i === 1 ? 'mid' : i % 2 ? 'support' : 'entry'; });
+  ctBots.forEach((b, i) => { b.ai.role = i < 2 ? 'holdA' : i < 4 ? 'holdB' : 'mid'; if (Math.random() < 0.5) b.hasKit = true; });
+  G.phase = 'buy'; G.timer = BUY_TIME; G.roundOverTimer = 0; G.dmgInd = [];
+  G.buyOpen = false; G.buyTouched = false; G.buyMsg = ''; G.buyMsgBad = false; G.buyTick = 0;
+  overlay.dataset.view = '';
+  botBuy();
+}
+function botBuy() {
+  for (const b of bots) {
+    if (!b.alive || b.money < 400) continue;
+    const affordable = WEAPONS.filter(w => w.price <= b.money && (w.teamOnly === null || w.teamOnly === b.team) && !b.weapons.some(x => x.def.slot === w.slot) && w.slot >= 2);
+    affordable.sort((a, c) => (c.slot * 100 + c.dmg) - (a.slot * 100 + a.dmg));
+    const pref = affordable.find(w => w.slot === 3) || affordable.find(w => w.slot === 2) || (b.money >= 1800 ? affordable.find(w => w.slot === 5) : null) || affordable[0];
+    if (pref && pref.price <= b.money) { b.money -= pref.price; giveWeapon(b, pref); }
+    if (b.money > 600 && Math.random() < 0.5) { b.money -= 650; b.armor = 100; }
+    if (b.money > 500 && Math.random() < 0.4) { b.money -= 350; b.grenades.smoke++; }
+    b.active = bestWeaponIndex(b);
+  }
+}
+function buyMsg(text, bad) {
+  G.buyMsg = text; G.buyMsgBad = !!bad;
+  const el = document.getElementById('buyMsg');
+  if (el) { el.textContent = text; el.style.color = bad ? '#ff7a6a' : '#8dff9c'; }
+}
+function playerBuyGrenade(type) {
+  const g = GRENADES[type];
+  if (!G.buyOpen || !player) return;
+  if (G.phase !== 'buy') { buyMsg('Закупка — только в первые 18 секунд раунда', true); return; }
+  if (!player.alive) { buyMsg('Мертвец не покупает', true); return; }
+  if (player.grenades[type] >= 4) { buyMsg('Больше 4 гранат этого типа не унести', true); return; }
+  if (player.money < g.price) { buyMsg(`Не хватает ${g.price - player.money} ₽`, true); return; }
+  player.money -= g.price; player.grenades[type]++; sfx.buy(); refreshBuy();
+  buyMsg(`${g.name} куплена (${player.grenades[type]}/4)`);
+}
+function playerBuy(id) {
+  if (!G.buyOpen || !player) return;
+  if (G.phase !== 'buy') { buyMsg('Закупка — только в первые 18 секунд раунда', true); return; }
+  if (!player.alive) { buyMsg('Мертвец не покупает', true); return; }
+  if (id === 'defuser') {
+    if (G.playerTeam !== TEAM_CT) { buyMsg('Набор сапёра — только спецназу', true); return; }
+    if (player.hasKit) { buyMsg('Набор сапёра уже есть', true); return; }
+    if (player.money < 400) { buyMsg(`Не хватает ${400 - player.money} ₽`, true); return; }
+    player.money -= 400; player.hasKit = true; sfx.buy(); refreshBuy(); buyMsg('Набор сапёра куплен'); return;
+  }
+  if (id === 'armor') {
+    if (player.armor >= 100) { buyMsg('Бронежилет уже надет', true); return; }
+    if (player.money < 650) { buyMsg(`Не хватает ${650 - player.money} ₽`, true); return; }
+    player.money -= 650; player.armor = 100; sfx.buy(); refreshBuy(); buyMsg('Бронежилет куплен'); return;
+  }
+  const def = typeof id === 'number' ? WEAPONS[id] : (W_BY_NAME[id] || (id !== '' && !isNaN(+id) ? WEAPONS[+id] : null));
+  if (!def) return;
+  if (def.teamOnly !== null && def.teamOnly !== G.playerTeam) { buyMsg('Это оружие только для ' + (def.teamOnly === TEAM_CT ? 'спецназа' : 'террористов'), true); return; }
+  if (player.weapons.some(w => w.def.slot === def.slot && w.def.id === def.id)) { buyMsg('Это оружие уже куплено', true); return; }
+  if (player.money < def.price) { buyMsg(`Не хватает ${def.price - player.money} ₽`, true); return; }
+  player.money -= def.price;
+  const w = giveWeapon(player, def);
+  player.active = player.weapons.indexOf(w);
+  sfx.buy(); refreshBuy(); buyMsg(def.name + ' куплен');
+}
+function startBuyPhase() {
+  if (G.matchWinner >= 0) { showMatchEnd(G.matchWinner); return; }
+  G.round++;
+  resetRound();
+  setFlash('ЗАКУПКА · РАУНД ' + G.round, '#9fd8ff');
+  updateScoreboard();
+}
+function beginRound() {
+  G.phase = 'round'; G.timer = ROUND_TIME;
+  if (G.buyOpen) { G.buyOpen = false; overlay.dataset.view = ''; hideOverlay(); }
+  setFlash('В БОЙ!', '#ffe066'); sfx.roundStart(); updateScoreboard();
+}
+function endRound(winner, reason) {
+  if (G.phase === 'roundOver' || G.mode !== 'playing') return;
+  G.phase = 'roundOver'; G.winTeam = winner; G.roundOverText = reason;
+  G.scores[winner]++;
+  const loser = winner === TEAM_CT ? TEAM_T : TEAM_CT;
+  G.lossStreak[winner] = 0; G.lossStreak[loser] = Math.min(G.lossStreak[loser] + 1, 4);
+  const lossReward = 1400 + 500 * (G.lossStreak[loser] - 1);
+  for (const e of allEnts) e.money = Math.min(16000, e.money + (e.team === winner ? 3250 : lossReward));
+  const playerWon = G.playerTeam === winner;
+  setFlash(reason, playerWon ? '#8dff9c' : '#ff6b6b'); sfx.roundEnd(playerWon);
+  G.roundOverTimer = 4;
+  if (G.scores[winner] >= MATCH_TO_WIN) G.matchWinner = winner;
+  updateScoreboard();
+}
+function setFlash(text, color) {
+  flashEl.textContent = text; flashEl.style.color = color || '#fff'; flashEl.style.opacity = '1';
+  clearTimeout(setFlash._t); setFlash._t = setTimeout(() => { flashEl.style.opacity = '0'; }, 1700);
+}
+function plantBomb(ent, site) {
+  const bomb = G.bomb; bomb.state = 'planted'; bomb.carrier = null; ent.hasBomb = false;
+  const p = TCMap(site.plant.r, site.plant.c); bomb.x = p.x; bomb.y = p.y; bomb.siteName = site.name;
+  bomb.timer = BOMB_TIME; bomb.exploded = false; bomb.defused = false;
+  G.phase = 'planted'; G.plantProgress = 0;
+  ent.money = Math.min(16000, ent.money + 300); ent.score += 300;
+  addText(p.x, p.y - 30, 'БОМБА ЗАЛОЖЕНА!', '#ff5a3c', 20); addText(p.x, p.y - 52, 'Сайт ' + site.name, '#ffd166', 14);
+  sfx.planted(); G.shake = Math.max(G.shake, 6);
+  if (ent.isPlayer) G.flash = 0.2;
+  updateScoreboard();
+}
+function defuseBomb(ent) {
+  const bomb = G.bomb;
+  if (bomb.state !== 'planted') return;
+  bomb.state = 'defused'; bomb.defused = true; G.defuseProgress = 0; G.defuseActor = null;
+  ent.money = Math.min(16000, ent.money + 300); ent.score += 300;
+  addText(bomb.x, bomb.y - 30, 'БОМБА ОБЕЗВРЕЖЕНА!', '#8dff9c', 20);
+  sfx.defused(); endRound(TEAM_CT, 'СПЕЦНАЗ ОБЕЗВРЕДИЛ БОМБУ');
+}
+
+/* =====================================================================
+   ОБНОВЛЕНИЕ МИРА
+   ===================================================================== */
+function updateBullets(dt) {
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    const stepX = b.vx * dt, stepY = b.vy * dt;
+    const stepLen = Math.hypot(stepX, stepY);
+    const sub = Math.max(1, Math.ceil(stepLen / 10));
+    const ex = stepX / sub, ey = stepY / sub;
+    let hit = false;
+    for (let s = 0; s < sub && !hit; s++) {
+      b.x += ex; b.y += ey; b.traveled += stepLen / sub;
+      if (b.traveled > b.maxRange) { hit = true; break; }
+      if (MAP.solidAt(Math.floor(b.y / TS), Math.floor(b.x / TS))) {
+        for (let k = 0; k < 3; k++) spawnParticle({ x: b.x, y: b.y, vx: rand(-90, 90), vy: rand(-90, 90), life: 0.16, max: 0.16, color: '#ffe3a0', size: rand(1, 2.4) });
+        hit = true; break;
+      }
+      for (const o of allEnts) {
+        if (!o.alive || o.team === b.team) continue;
+        if (dist2(b.x, b.y, o.x, o.y) < (o.r + 4) * (o.r + 4)) {
+          const headMul = b.owner && b.owner.op ? (b.owner.op.mods.headMul || 1.6) : 1.6;
+          const head = Math.random() < 0.13;
+          hurtEnt(o, b.dmg * (head ? headMul : 1), b.owner, b.def, head);
+          hit = true; break;
+        }
+      }
+    }
+    if (hit) bullets.splice(i, 1);
+  }
+}
+function updateEntCommon(ent, dt) {
+  if (ent.flash > 0) ent.flash -= dt;
+  if (ent.hitT > 0) ent.hitT -= dt;
+  if (ent.cooldown > 0) ent.cooldown -= dt;
+  if (ent.recoil > 0) ent.recoil = Math.max(0, ent.recoil - dt * 3.2);
+  if (ent.reloading > 0) { ent.reloading -= dt; if (ent.reloading <= 0) { ent.reloading = 0; finishReload(ent); } }
+}
+function updateChannel(ent, dt) {
+  if (!ent.channel) return;
+  const ch = ent.channel; ch.t += dt;
+  if (ch.type === 'plant') G.plantProgress = Math.min(1, ch.t / ch.max);
+  if (ch.type === 'defuse') G.defuseProgress = Math.min(1, ch.t / ch.max);
+  if (ch.type === 'plant' && ch.t >= ch.max) { ent.channel = null; ent.isChanneling = false; plantBomb(ent, ch.site); }
+  else if (ch.type === 'defuse' && ch.t >= ch.max) { ent.channel = null; ent.isChanneling = false; defuseBomb(ent); }
+}
+function updateBomb(dt) {
+  const bomb = G.bomb;
+  if (bomb.state === 'planted') {
+    bomb.timer -= dt;
+    // тиканье
+    if (Math.floor(bomb.timer * 2) !== Math.floor((bomb.timer + dt) * 2)) sfx.tick();
+    if (bomb.timer <= 0) {
+      bomb.state = 'exploded'; bomb.exploded = true;
+      for (let i = 0; i < 80; i++) { const a = rand(0, TAU), sp = rand(70, 620); spawnParticle({ x: bomb.x, y: bomb.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.3, 1.1), max: 1.1, color: i % 3 === 0 ? '#ffe9b0' : i % 3 === 1 ? '#ffb347' : '#ff4a2a', size: rand(2, 6) }); }
+      for (const e of allEnts) { if (!e.alive) continue; const d = Math.hypot(e.x - bomb.x, e.y - bomb.y); if (d < 190 && !segBlockedByWall(bomb.x, bomb.y, e.x, e.y)) hurtEnt(e, 300, null, null, false); }
+      G.shake = 24; G.hurtFlash = 0.9; sfx.explode();
+      endRound(TEAM_T, 'БОМБА ВЗОРВАНА');
+    }
+  }
+}
+function updateRoundLogic(dt) {
+  const aliveT = allEnts.filter(e => e.alive && e.team === TEAM_T).length;
+  const aliveCT = allEnts.filter(e => e.alive && e.team === TEAM_CT).length;
+  if (G.phase === 'buy') {
+    G.timer -= dt;
+    G.buyTick = (G.buyTick || 0) + dt;
+    if (G.buyOpen && G.buyTick >= 0.25) { G.buyTick = 0; updateBuyTimer(); }
+    if (G.timer <= 0) beginRound();
+    return;
+  }
+  if (G.phase === 'round') {
+    G.timer -= dt;
+    if (aliveT === 0) { endRound(TEAM_CT, 'ТЕРРОРИСТЫ УНИЧТОЖЕНЫ'); return; }
+    if (aliveCT === 0) { endRound(TEAM_T, 'СПЕЦНАЗ УНИЧТОЖЕН'); return; }
+    if (G.timer <= 0) { endRound(TEAM_CT, 'ВРЕМЯ ВЫШЛО'); return; }
+    return;
+  }
+  if (G.phase === 'planted') { if (aliveCT === 0) endRound(TEAM_T, 'СПЕЦНАЗ УНИЧТОЖЕН'); return; }
+  if (G.phase === 'roundOver') {
+    G.roundOverTimer -= dt;
+    if (G.roundOverTimer <= 0) {
+      if (G.matchWinner >= 0) showMatchEnd(G.matchWinner); else startBuyPhase();
+    }
+  }
+}
+function updateParticlesOnly(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    const f = Math.exp(-dt * (p.soft ? 1.6 : 4.5));
+    p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  if (particles.length > 1400) particles.splice(0, particles.length - 1400);
+  for (let i = texts.length - 1; i >= 0; i--) { const t = texts[i]; t.y += (t.vy || 0) * dt; t.life -= dt; if (t.life <= 0) texts.splice(i, 1); }
+}
+function update(dt) {
+  G.time += dt;
+  if (G.mode !== 'playing') { updateParticlesOnly(dt); return; }
+  shotCdSnd = Math.max(0, shotCdSnd - dt); hitSndCd = Math.max(0, hitSndCd - dt);
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 26);
+  if (G.hurtFlash > 0) G.hurtFlash = Math.max(0, G.hurtFlash - dt * 1.6);
+  if (G.hitMark > 0) G.hitMark -= dt;
+  for (let i = G.dmgInd.length - 1; i >= 0; i--) { G.dmgInd[i].t -= dt; if (G.dmgInd[i].t <= 0) G.dmgInd.splice(i, 1); }
+  for (let i = G.killFeed.length - 1; i >= 0; i--) { G.killFeed[i].t -= dt; if (G.killFeed[i].t <= 0) G.killFeed.splice(i, 1); }
+  for (let i = droppedGuns.length - 1; i >= 0; i--) { droppedGuns[i].t -= dt; if (droppedGuns[i].t <= 0) droppedGuns.splice(i, 1); }
+  if (G.phase !== 'roundOver' && !G.buyOpen) {
+    updatePlayer(dt);
+    for (const b of bots) botUpdate(b, dt);
+    for (const e of allEnts) updateEntCommon(e, dt);
+    updateChannel(player, dt);
+    updateBullets(dt);
+    updateGrenades(dt);
+    updateSmokes(dt);
+    updateBomb(dt);
+    updateParticlesOnly(dt);
+  } else {
+    updateGrenades(dt); updateSmokes(dt); updateParticlesOnly(dt);
+  }
+  updateRoundLogic(dt);
+  if (G.bomb.state === 'planted') musicIntensity = 1; else musicIntensity = 0;
+  // камера
+  if (player) {
+    const tx = clamp(player.x - VW / 2, 0, Math.max(0, WORLD_W_MAX - VW));
+    const ty = clamp(player.y - VH / 2, 0, Math.max(0, WORLD_H_MAX - VH));
+    if (VW > WORLD_W_MAX) G.cam.x = (WORLD_W_MAX - VW) / 2; else G.cam.x = lerp(G.cam.x, tx, 1 - Math.exp(-dt * 10));
+    if (VH > WORLD_H_MAX) G.cam.y = (WORLD_H_MAX - VH) / 2; else G.cam.y = lerp(G.cam.y, ty, 1 - Math.exp(-dt * 10));
+  }
+}
+
+/* =====================================================================
+   ОТРИСОВКА МИРА (серьёзный тайловый стиль, тени, кровь, дым)
+   ===================================================================== */
+function resize() { VW = window.innerWidth; VH = window.innerHeight; canvas.width = Math.floor(VW * DPR); canvas.height = Math.floor(VH * DPR); canvas.style.width = VW + 'px'; canvas.style.height = VH + 'px'; }
+
+function drawMap() {
+  const c0 = Math.max(0, Math.floor(G.cam.x / TS) - 1), c1 = Math.min(MAP.w - 1, Math.floor((G.cam.x + VW) / TS) + 1);
+  const r0 = Math.max(0, Math.floor(G.cam.y / TS) - 1), r1 = Math.min(MAP.h - 1, Math.floor((G.cam.y + VH) / TS) + 1);
+  // пол
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+    const ch = MAP.g[r][c], x = c * TS, y = r * TS;
+    if (ch === '#') continue;
+    ctx.fillStyle = (r + c) % 2 ? PAL.floorA : PAL.floorB;
+    ctx.fillRect(x, y, TS, TS);
+    ctx.strokeStyle = PAL.floorLine; ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, TS - 1, TS - 1);
+    if (Math.random() < 0.02) { ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(x + rand(4, 30), y + rand(4, 30), rand(3, 10), rand(2, 6)); }
+    if (ch === 'A' || ch === 'B') { ctx.fillStyle = PAL.site; ctx.fillRect(x, y, TS, TS); }
+    if (ch === 'K') { ctx.fillStyle = 'rgba(60,140,255,0.06)'; ctx.fillRect(x, y, TS, TS); }
+    if (ch === 'T') { ctx.fillStyle = 'rgba(255,120,60,0.06)'; ctx.fillRect(x, y, TS, TS); }
+  }
+  // стены (тень + вершина + бок)
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+    const ch = MAP.g[r][c], x = c * TS, y = r * TS;
+    if (ch === '#') {
+      ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(x + 4, y + 6, TS, TS);
+      ctx.fillStyle = PAL.wallSide; ctx.fillRect(x, y, TS, TS);
+      ctx.fillStyle = PAL.wall; ctx.fillRect(x + 2, y + 2, TS - 6, TS - 6);
+      ctx.fillStyle = PAL.wallTop; ctx.fillRect(x + 3, y + 3, TS - 10, 4);
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(x + 2.5, y + 2.5, TS - 7, TS - 7);
+    } else if (ch === 'C') {
+      ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(x + 5, y + 7, TS - 6, TS - 6);
+      ctx.fillStyle = PAL.crate; ctx.fillRect(x + 3, y + 3, TS - 6, TS - 6);
+      ctx.fillStyle = PAL.crateTop; ctx.fillRect(x + 6, y + 6, TS - 12, TS - 12);
+      ctx.strokeStyle = 'rgba(20,12,5,0.55)'; ctx.lineWidth = 2; ctx.strokeRect(x + 6, y + 6, TS - 12, TS - 12);
+      ctx.beginPath(); ctx.moveTo(x + 6, y + 6); ctx.lineTo(x + TS - 6, y + TS - 6); ctx.moveTo(x + TS - 6, y + 6); ctx.lineTo(x + 6, y + TS - 6); ctx.stroke();
+    }
+  }
+  // разметка сайтов
+  for (const s of MAP.zones.sites) {
+    const p = TCMap(s.plant.r, s.plant.c);
+    ctx.strokeStyle = PAL.siteLine; ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+    ctx.strokeRect(p.x - TS * 0.55, p.y - TS * 0.55, TS * 1.1, TS * 1.1); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,200,90,0.9)'; ctx.font = `900 ${TS * 0.44}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(s.name, p.x, p.y + 1);
+  }
+  // подписи зон
+  const zl = (text, z, color) => {
+    const x = (z.c1 + z.c2 + 1) * TS / 2, y = (z.r1 + z.r2 + 1) * TS / 2 - 34;
+    if (x < G.cam.x - 200 || x > G.cam.x + VW + 200 || y < G.cam.y - 100 || y > G.cam.y + VH + 100) return;
+    ctx.globalAlpha = 0.55; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color;
+    ctx.fillText(text, x, y); ctx.globalAlpha = 1;
+  };
+  zl('СПАВН СПЕЦНАЗА', MAP.zones.ctSpawn, 'rgba(120,200,255,0.9)');
+  zl('СПАВН ТЕРРОРИСТОВ', MAP.zones.tSpawn, 'rgba(255,140,90,0.9)');
+}
+
+function drawBomb() {
+  const b = G.bomb;
+  if (b.state !== 'dropped' && b.state !== 'planted') return;
+  const x = b.x, y = b.y;
+  ctx.save(); ctx.translate(x, y);
+  const blink = b.state === 'planted' ? (Math.floor(G.time * (b.timer < 10 ? 9 : 3.5)) % 2 === 0) : true;
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-10, -6, 26, 18);
+  ctx.fillStyle = '#23272d'; ctx.fillRect(-12, -9, 24, 18);
+  ctx.fillStyle = '#0e1114'; ctx.fillRect(-9, -6, 9, 6);
+  ctx.fillStyle = blink ? '#ff3b2b' : '#5a150e'; ctx.beginPath(); ctx.arc(6, -2, 2.8, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#d4a63c'; ctx.fillRect(-9, 3, 18, 3);
+  ctx.strokeStyle = '#3a3f46'; ctx.lineWidth = 1.5; ctx.strokeRect(-12, -9, 24, 18);
+  if (b.state === 'planted') {
+    ctx.strokeStyle = blink ? 'rgba(255,60,40,0.8)' : 'rgba(255,60,40,0.2)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, TAU); ctx.stroke();
+  }
+  ctx.restore();
+  if (b.state === 'dropped') {
+    ctx.save(); ctx.font = `800 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd166'; ctx.fillText('БОМБА', x, y - 22); ctx.restore();
+  }
+}
+
+function drawGrenades() {
+  for (const g of grenades) {
+    ctx.save(); ctx.translate(g.x, g.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(2, 3, 6, 4, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = g.type === 'frag' ? '#4f5a3a' : g.type === 'smoke' ? '#8d949c' : '#c9cdd2';
+    ctx.beginPath(); ctx.arc(0, 0, 5, 0, TAU); ctx.fill();
+    ctx.fillStyle = g.type === 'frag' ? '#8b6b2a' : g.type === 'smoke' ? '#d6d9de' : '#ffe066';
+    ctx.fillRect(-2, -7.5, 4, 3);
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, 5, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawDroppedGuns() {
+  for (const d of droppedGuns) {
+    ctx.save(); ctx.translate(d.x, d.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-10, -4, 22, 12);
+    ctx.fillStyle = '#4e5a3a'; ctx.fillRect(-9, -6, 12, 9);
+    ctx.fillStyle = '#8a6b2a'; ctx.fillRect(4, -5, 6, 4);
+    ctx.restore();
+  }
+}
+
+function drawSmokes() {
+  for (const s of smokes) {
+    const k = clamp(s.r / s.target, 0, 1);
+    if (s.r <= 1) continue;
+    ctx.save();
+    const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
+    g.addColorStop(0, `rgba(200,206,214,${0.92 * k})`);
+    g.addColorStop(0.55, `rgba(170,178,188,${0.82 * k})`);
+    g.addColorStop(1, 'rgba(150,160,172,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 1.15, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawFlashes() {
+  for (const f of flashes) {
+    const k = clamp(f.t / 0.45, 0, 1);
+    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * (1.3 - k * 0.3));
+    g.addColorStop(0, `rgba(255,255,255,${0.95 * k})`);
+    g.addColorStop(0.4, `rgba(255,250,220,${0.6 * k})`);
+    g.addColorStop(1, 'rgba(255,250,220,0)');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill(); ctx.restore();
+  }
+}
+
+// верхний вид солдата: реалистичнее, с жилетом, каской, оружием, тенью
+function drawHuman(ent) {
+  const s = SIDE[ent.team];
+  const px = ent.x, py = ent.y;
+  ctx.save();
+  ctx.globalAlpha = ent.alive ? 1 : clamp(1 - ent.deadT / 90, 0.4, 1);
+  // тень
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath(); ctx.ellipse(px + 3, py + 5, 15, 10, 0, 0, TAU); ctx.fill();
+  ctx.translate(px, py);
+  ctx.rotate(ent.angle);
+  if (!ent.alive) { ctx.rotate(0.9); ctx.scale(1.06, 0.72); }
+
+  const w = curWeapon(ent);
+  const def = w ? w.def : KNIFE;
+  const gunLen = def.melee ? 0 : def.slot === 4 ? 36 : def.slot === 3 ? 30 : def.slot === 2 ? 22 : def.slot === 6 ? 34 : def.slot === 5 ? 26 : 15;
+
+  // руки + оружие
+  if (gunLen > 0) {
+    ctx.fillStyle = '#14171c'; ctx.fillRect(7, 3.6, gunLen, 3.4);
+    ctx.fillStyle = '#3a2d1d'; ctx.fillRect(2, 2.8, 10, 5);
+    if (def.slot === 4) { ctx.fillStyle = '#0c0e11'; ctx.fillRect(8, 0.6, 13, 2.6); }
+    if (def.slot === 6) { ctx.fillStyle = '#22262c'; ctx.fillRect(4, 2, 12, 7); }
+    ctx.fillStyle = '#c79a6b';
+    ctx.beginPath(); ctx.arc(5, 5.2, 3.1, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(6 + gunLen * 0.62, 5.2, 2.9, 0, TAU); ctx.fill();
+  } else {
+    ctx.strokeStyle = '#c3ccd6'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(8, 5); ctx.lineTo(21, 5); ctx.stroke();
+    ctx.fillStyle = '#c79a6b'; ctx.beginPath(); ctx.arc(5, 5.2, 3.1, 0, TAU); ctx.fill();
+  }
+  // торс (тёмная форма) + бронежилет
+  ctx.fillStyle = s.dark; ctx.beginPath(); ctx.ellipse(-3, 0, 10.5, 12.5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = s.body; ctx.beginPath(); ctx.ellipse(-1, 0, 8.4, 11.2, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = s.vest; ctx.beginPath(); ctx.ellipse(-1.5, 0, 6.4, 9.6, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-7, -4.5); ctx.lineTo(3, -6); ctx.moveTo(-7, 4.5); ctx.lineTo(3, 6); ctx.stroke();
+  // голова (шлем + визор)
+  ctx.fillStyle = '#b9875c'; ctx.beginPath(); ctx.arc(4, 0, 7, 0, TAU); ctx.fill();
+  ctx.fillStyle = s.helmet; ctx.beginPath(); ctx.arc(4.4, 0, 7, Math.PI * 0.52, Math.PI * 1.48, false); ctx.lineTo(2, 6.3); ctx.lineTo(2, -6.3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = s.helmet; ctx.beginPath(); ctx.arc(4, 0, 4.4, 0, TAU); ctx.fill();
+  ctx.fillStyle = s.accent; ctx.fillRect(7.4, -3, 2.4, 6);
+  ctx.restore();
+
+  // вспышка урона
+  if (ent.flash > 0 && ent.alive) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(0.55, ent.flash * 3);
+    ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.arc(px, py, 17, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  // полоска здоровья у союзников, у врагов — при попадании
+  if (ent.alive) {
+    const isEnemy = player && ent.team !== player.team;
+    const showBar = ent.isPlayer ? false : (isEnemy ? ent.hitT > 0 : true);
+    if (showBar) {
+      const bw = 30, bx = px - bw / 2, by = py - 30;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
+      ctx.fillStyle = ent.team === TEAM_CT ? '#57c8ff' : '#ff7a4d'; ctx.fillRect(bx, by, bw * clamp(ent.hp / ent.maxHp, 0, 1), 3);
+    }
+    if (player && ent.team === player.team && !ent.isPlayer) {
+      ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = 'rgba(215,235,255,0.7)'; ctx.fillText(ent.name, px, py - 34);
+    }
+  }
+  if (ent.stunned > 0 && ent.alive) {
+    ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('✹', px, py - 38);
+  }
+}
+
+function drawBullets() {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (const b of bullets) {
+    const l = Math.hypot(b.vx, b.vy) || 1;
+    const tx = b.vx / l * 18, ty = b.vy / l * 18;
+    ctx.strokeStyle = 'rgba(255,220,150,0.8)'; ctx.lineWidth = 2.1;
+    ctx.beginPath(); ctx.moveTo(b.x - tx, b.y - ty); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawParticles() {
+  ctx.save();
+  for (const d of bloodDecals) { ctx.globalAlpha = d.a; ctx.fillStyle = d.c || '#6d1420'; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  for (const p of particles) {
+    const a = clamp(p.life / p.max, 0, 1);
+    if (p.soft) {
+      ctx.globalAlpha = a * 0.35; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - a * 0.4), 0, TAU); ctx.fill();
+    } else if (p.gib) {
+      ctx.globalAlpha = a; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * a, 0, TAU); ctx.fill();
+    } else {
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * a + 0.4, 0, TAU); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+  ctx.restore();
+}
+function drawTexts() {
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const t of texts) {
+    ctx.globalAlpha = clamp(t.life / t.max * 2, 0, 1);
+    ctx.font = `800 ${t.size}px ${FONT}`;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.strokeText(t.text, t.x, t.y);
+    ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y);
+  }
+  ctx.restore();
+}
+function drawChannelBars() {
+  for (const e of allEnts) {
+    if (!e.channel) continue;
+    const k = clamp(e.channel.t / e.channel.max, 0, 1);
+    const w = 54, x = e.x - w / 2, y = e.y - 46;
+    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(x - 2, y - 2, w + 4, 9);
+    ctx.fillStyle = e.channel.type === 'plant' ? '#ff7a3d' : '#57c8ff'; ctx.fillRect(x, y, w * k, 5);
+    ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillStyle = '#fff';
+    ctx.fillText(e.channel.type === 'plant' ? 'ЗАКЛАДКА' : 'РАЗМИНИРОВАНИЕ', e.x, y - 3);
+    ctx.restore();
+  }
+}
+
+function drawWorld() {
+  ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, VW, VH);
+  ctx.save();
+  let sx = 0, sy = 0;
+  if (G.shake > 0.1) { sx = rand(-G.shake, G.shake); sy = rand(-G.shake, G.shake); }
+  ctx.translate(-G.cam.x + sx, -G.cam.y + sy);
+  drawMap(); drawDroppedGuns(); drawBomb(); drawGrenades();
+  const sorted = allEnts.slice().sort((a, b) => (a.alive === b.alive ? a.y - b.y : (a.alive ? 1 : -1)));
+  for (const e of sorted) if (e.alive) drawHuman(e);
+  for (const e of sorted) if (!e.alive) drawHuman(e);
+  drawBullets(); drawParticles(); drawSmokes(); drawFlashes(); drawChannelBars(); drawTexts();
+  ctx.restore();
+  // лёгкий цветовой тинт
+  ctx.save(); ctx.fillStyle = PAL.tint; ctx.fillRect(0, 0, VW, VH); ctx.restore();
+}
+
+/* =====================================================================
+   HUD
+   ===================================================================== */
+function drawProgBar(label, k, color) {
+  const w = 320, x = VW / 2 - w / 2, y = VH - 150;
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 14px ${FONT}`; ctx.fillStyle = color;
+  ctx.fillText(label, VW / 2, y - 12);
+  ctx.fillStyle = 'rgba(6,10,18,0.8)'; ctx.fillRect(x - 2, y - 2, w + 4, 16);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y, w, 12);
+  ctx.fillStyle = color; ctx.fillRect(x, y, w * clamp(k, 0, 1), 12); ctx.restore();
+}
+function drawHUD() {
+  if (!player) return;
+  ctx.save();
+  // ── прицел
+  if (player.alive && !G.buyOpen) {
+    const w = curWeapon(player), def = w ? w.def : KNIFE;
+    const moving = Math.hypot(player.velX, player.velY) > 25;
+    const spread = 5 + (def.melee ? 0 : def.spread * 2.1) + player.recoil * 11 + (moving ? 5 : 0);
+    const cx = mouse.x, cy = mouse.y;
+    ctx.strokeStyle = G.hitMark > 0 ? (G.hitMarkKill ? '#ff4d4d' : '#ffe066') : 'rgba(120,255,170,0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - spread - 6, cy); ctx.lineTo(cx - spread, cy);
+    ctx.moveTo(cx + spread, cy); ctx.lineTo(cx + spread + 6, cy);
+    ctx.moveTo(cx, cy - spread - 6); ctx.lineTo(cx, cy - spread);
+    ctx.moveTo(cx, cy + spread); ctx.lineTo(cx, cy + spread + 6);
+    ctx.stroke();
+    if (G.hitMark > 0) {
+      ctx.strokeStyle = G.hitMarkKill ? '#ff4d4d' : '#ffffff';
+      ctx.beginPath();
+      const r1 = 4, r2 = 12;
+      ctx.moveTo(cx - r2, cy - r2); ctx.lineTo(cx - r1, cy - r1);
+      ctx.moveTo(cx + r2, cy - r2); ctx.lineTo(cx + r1, cy - r1);
+      ctx.moveTo(cx - r2, cy + r2); ctx.lineTo(cx - r1, cy + r1);
+      ctx.moveTo(cx + r2, cy + r2); ctx.lineTo(cx + r1, cy + r1);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(120,255,170,0.9)'; ctx.fillRect(cx - 1, cy - 1, 2, 2);
+  }
+  // ── индикаторы урона
+  for (const d of G.dmgInd) {
+    const cx = VW / 2, cy = VH / 2, r = 120, a = d.ang;
+    ctx.save(); ctx.strokeStyle = `rgba(255,60,60,${clamp(d.t, 0, 1)})`; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(cx, cy, r, a - 0.22, a + 0.22); ctx.stroke(); ctx.restore();
+  }
+  // ── верхняя панель
+  const cx = VW / 2;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(6,10,18,0.78)'; ctx.fillRect(cx - 200, 8, 400, 46);
+  ctx.strokeStyle = 'rgba(120,160,220,0.2)'; ctx.lineWidth = 1; ctx.strokeRect(cx - 200.5, 8.5, 401, 46);
+  ctx.font = `900 22px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = '#65c7ff'; ctx.fillText(String(G.scores[TEAM_CT]), cx - 72, 31);
+  ctx.font = `700 10px ${FONT}`; ctx.fillStyle = 'rgba(150,200,255,0.7)'; ctx.fillText('СПЕЦНАЗ', cx - 72, 47);
+  ctx.textAlign = 'left'; ctx.font = `900 22px ${FONT}`; ctx.fillStyle = '#ff7a4d'; ctx.fillText(String(G.scores[TEAM_T]), cx + 72, 31);
+  ctx.font = `700 10px ${FONT}`; ctx.fillStyle = 'rgba(255,170,130,0.7)'; ctx.fillText('ТЕРРОРИСТЫ', cx + 72, 47);
+  ctx.textAlign = 'center';
+  const tm = Math.max(0, Math.ceil(G.phase === 'planted' ? G.bomb.timer : G.timer));
+  const mm = Math.floor(tm / 60), ss = String(tm % 60).padStart(2, '0');
+  ctx.font = `900 26px ${FONT}`; ctx.fillStyle = G.phase === 'planted' ? '#ff5a3c' : (G.timer < 15 && G.phase === 'round' ? '#ff8a6a' : '#fff');
+  ctx.fillText(`${mm}:${ss}`, cx, 28);
+  ctx.font = `700 9px ${FONT}`; ctx.fillStyle = 'rgba(180,200,225,0.65)';
+  ctx.fillText(G.phase === 'buy' ? 'ЗАКУПКА' : G.phase === 'planted' ? 'БОМБА АКТИВНА' : G.phase === 'roundOver' ? 'КОНЕЦ РАУНДА' : `РАУНД ${G.round} / ДО ${MATCH_TO_WIN}`, cx, 47);
+  // название карты — отдельной строкой под панелью
+  ctx.font = `700 10px ${FONT}`; ctx.fillStyle = 'rgba(190,210,235,0.5)';
+  ctx.fillText('КАРТА: ' + ['ПЫЛЬНЫЙ ГОРИЗОНТ', 'НОЧНОЙ ЗАВОД', 'СЕВЕРНЫЙ ПОРТ'][MAP_ID], cx, 64);
+
+  // ── деньги + статистика (слева сверху)
+  ctx.textAlign = 'left'; ctx.font = `900 22px ${FONT}`; ctx.fillStyle = '#8dff9c'; ctx.fillText(`${player.money} ₽`, 22, 30);
+  ctx.font = `700 11px ${FONT}`; ctx.fillStyle = 'rgba(180,210,240,0.6)'; ctx.fillText(`Убийств: ${player.kills}   Смертей: ${player.deaths}`, 22, 50);
+  if (G.phase === 'buy' && !G.buyOpen) { ctx.font = `700 13px ${FONT}`; ctx.fillStyle = '#ffe066'; ctx.fillText('Нажми B — меню закупки', 22, 74); }
+
+  // ── нижняя панель: HP, оперативник, оружие, гранаты
+  const by = VH - 70;
+  const hx = 24, hw = 220;
+  ctx.fillStyle = 'rgba(6,10,18,0.78)'; ctx.fillRect(hx - 6, by - 14, hw + 12, 58);
+  ctx.fillStyle = '#132033'; ctx.fillRect(hx, by + 18, hw, 12);
+  const hpK = clamp(player.hp / player.maxHp, 0, 1);
+  ctx.fillStyle = hpK > 0.5 ? '#57d977' : hpK > 0.25 ? '#ffb347' : '#ff4d4d'; ctx.fillRect(hx, by + 18, hw * hpK, 12);
+  ctx.font = `900 24px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText('♥ ' + Math.max(0, Math.ceil(player.hp)), hx, by + 1);
+  if (player.armor > 0) { ctx.font = `700 13px ${FONT}`; ctx.fillStyle = '#79c8ff'; ctx.fillText('🛡 ' + Math.ceil(player.armor), hx + 112, by + 3); }
+
+  // оружие (справа)
+  const w = curWeapon(player), def = w ? w.def : KNIFE;
+  const wx = VW - 24;
+  ctx.textAlign = 'right';
+  ctx.font = `700 13px ${FONT}`; ctx.fillStyle = 'rgba(190,215,240,0.85)'; ctx.fillText(def.name, wx, by - 8);
+  if (!def.melee) {
+    ctx.font = `900 34px ${FONT}`; ctx.fillStyle = w.mag === 0 ? '#ff5a3c' : '#fff';
+    ctx.fillText(String(w.mag), wx, by + 22);
+    ctx.font = `700 18px ${FONT}`; ctx.fillStyle = 'rgba(200,220,245,0.7)';
+    ctx.fillText(' / ' + w.reserve, wx, by + 24);
+  } else { ctx.font = `900 28px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText('∞', wx, by + 22); }
+  if (player.reloading > 0) {
+    const k = 1 - clamp(player.reloading / def.reload, 0, 1);
+    ctx.fillStyle = 'rgba(6,10,18,0.85)'; ctx.fillRect(wx - 120, by - 28, 120, 6);
+    ctx.fillStyle = '#ffe066'; ctx.fillRect(wx - 120, by - 28, 120 * k, 6);
+    ctx.font = `700 11px ${FONT}`; ctx.fillStyle = '#ffe066'; ctx.fillText('ПЕРЕЗАРЯДКА', wx, by - 36);
+  }
+  // гранаты (под панелью оружия)
+  ctx.textAlign = 'right'; ctx.font = `700 12px ${FONT}`;
+  const gr = [['G', 'frag', '✹', '#ff8a4d'], ['F', 'smoke', '●', '#c9d2dc'], ['C', 'flash', '✸', '#ffe066']];
+  gr.forEach((g, i) => {
+    const x = VW - 24 - (2 - i) * 78, y = VH - 20;
+    ctx.fillStyle = player.grenades[g[1]] > 0 ? g[3] : 'rgba(130,150,175,0.35)';
+    ctx.fillText(`${g[0]} ${g[2]} ${player.grenades[g[1]]}`, x, y);
+  });
+  // слоты оружия
+  ctx.textAlign = 'left'; ctx.font = `700 11px ${FONT}`;
+  let sx2 = VW - 360, sy2 = VH - 20;
+  player.weapons.slice(0, 6).forEach((ww, i) => {
+    const active = i === player.active;
+    ctx.fillStyle = active ? 'rgba(101,208,255,0.95)' : 'rgba(130,155,190,0.4)';
+    ctx.fillText(`${ww.def.slot + 1}`, sx2, sy2); sx2 += 18;
+  });
+
+  // ── подсказки E
+  if (player.alive && !G.buyOpen && G.phase !== 'roundOver') {
+    let hint = '';
+    if (player.team === TEAM_T && G.bomb.state === 'dropped' && dist2(player.x, player.y, G.bomb.x, G.bomb.y) < 44 * 44) hint = 'E — подобрать бомбу';
+    else if (player.team === TEAM_T && player.hasBomb && G.phase === 'round' && siteAtPoint(player.x, player.y)) hint = 'E (удерживай) — заложить бомбу';
+    else if (player.team === TEAM_CT && G.bomb.state === 'planted' && dist2(player.x, player.y, G.bomb.x, G.bomb.y) < 50 * 50) hint = 'E (удерживай) — разминировать';
+    if (hint) {
+      ctx.textAlign = 'center'; ctx.font = `800 16px ${FONT}`; ctx.fillStyle = '#ffe066';
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 4; ctx.strokeText(hint, VW / 2, VH - 120); ctx.fillText(hint, VW / 2, VH - 120);
+    }
+    if (G.plantProgress > 0) drawProgBar('ЗАКЛАДКА БОМБЫ', G.plantProgress, '#ff7a3d');
+    if (G.defuseProgress > 0 && G.defuseActor === player) drawProgBar('РАЗМИНИРОВАНИЕ', G.defuseProgress, '#57c8ff');
+  }
+
+  // ── киллфид
+  ctx.textAlign = 'right'; ctx.font = `700 13px ${FONT}`;
+  let fy = 84;
+  for (let i = G.killFeed.length - 1; i >= 0; i--) {
+    const k = G.killFeed[i], alpha = clamp(k.t, 0, 1);
+    ctx.globalAlpha = alpha;
+    const txt = `${k.killer ? k.killer : '—'}  [${k.weapon}${k.head ? ' ✪' : ''}]  ${k.victim}`;
+    const tw = ctx.measureText(txt).width + 20;
+    ctx.fillStyle = 'rgba(6,10,18,0.68)'; ctx.fillRect(VW - 18 - tw, fy - 10, tw, 20);
+    ctx.fillStyle = '#e8f2ff'; ctx.fillText(txt, VW - 26, fy); fy += 24;
+  }
+  ctx.globalAlpha = 1;
+
+  // ── радар (снизу справа над панелью) — маленькая карта
+  drawRadar();
+  ctx.restore();
+}
+const RADAR_W = 208, RADAR_H = 125;
+function drawRadar() {
+  if (!minimapCv) return;
+  const x = VW - RADAR_W - 16, y = 66;
+  ctx.save();
+  ctx.globalAlpha = 0.9; ctx.fillStyle = 'rgba(6,10,18,0.82)'; ctx.fillRect(x - 2, y - 2, RADAR_W + 4, RADAR_H + 4);
+  ctx.strokeStyle = 'rgba(120,160,220,0.3)'; ctx.lineWidth = 1; ctx.strokeRect(x - 2.5, y - 2.5, RADAR_W + 5, RADAR_H + 5);
+  ctx.drawImage(minimapCv, x, y, RADAR_W, RADAR_H);
+  const sx = RADAR_W / (MAP.w * TS), sy = RADAR_H / (MAP.h * TS);
+  // бомба
+  if (G.bomb.state === 'planted' || G.bomb.state === 'dropped') {
+    ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(x + G.bomb.x * sx, y + G.bomb.y * sy, 3.2, 0, TAU); ctx.fill();
+  }
+  // сущности: враги только при видимости/выстрелах
+  for (const e of allEnts) {
+    if (!e.alive) continue;
+    const same = player && e.team === player.team;
+    const vis = same || (player && hasLOS(player.x, player.y, e.x, e.y));
+    if (!same && !vis) continue;
+    ctx.fillStyle = same ? (e.isPlayer ? '#7fd8ff' : '#4f9bd8') : '#ff5a3c';
+    ctx.beginPath(); ctx.arc(x + e.x * sx, y + e.y * sy, e.isPlayer ? 3 : 2.3, 0, TAU); ctx.fill();
+    if (e.isPlayer) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + e.x * sx, y + e.y * sy, 4.5, 0, TAU); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+
+function drawVignette() {
+  if (!player) return;
+  if (G.hurtFlash > 0) { ctx.fillStyle = `rgba(255,40,40,${Math.min(0.45, G.hurtFlash * 0.45)})`; ctx.fillRect(0, 0, VW, VH); }
+  if (G.flash > 0.5) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.9, G.flash)})`; ctx.fillRect(0, 0, VW, VH); }
+  if (player.alive && player.hp / player.maxHp < 0.3) {
+    const a = 0.22 + Math.sin(G.time * 6) * 0.1;
+    const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.32, VW / 2, VH / 2, Math.max(VW, VH) * 0.72);
+    g.addColorStop(0, 'rgba(255,0,40,0)'); g.addColorStop(1, `rgba(255,0,40,${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  }
+  if (G.phase === 'planted') {
+    const pulse = 0.14 + Math.sin(G.time * 4) * 0.05;
+    const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.36, VW / 2, VH / 2, Math.max(VW, VH) * 0.75);
+    g.addColorStop(0, 'rgba(255,80,30,0)'); g.addColorStop(1, `rgba(255,80,30,${pulse})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  }
+  if (!player.alive && G.mode === 'playing' && !G.buyOpen) {
+    ctx.fillStyle = 'rgba(30,0,0,0.35)'; ctx.fillRect(0, 0, VW, VH);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `900 34px ${FONT}`; ctx.fillStyle = 'rgba(255,90,90,0.9)';
+    ctx.fillText('ВЫ УБИТЫ', VW / 2, VH / 2 - 20);
+    ctx.font = `700 15px ${FONT}`; ctx.fillStyle = 'rgba(230,240,255,0.8)'; ctx.fillText('Наблюдение до конца раунда', VW / 2, VH / 2 + 20);
+  }
+}
+
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawWorld();
+  if (player && G.mode === 'playing') { drawHUD(); drawVignette(); }
+}
+
+/* =====================================================================
+   МЕНЮ / ЗАКУПКА / ЭКРАНЫ
+   ===================================================================== */
+let menuTab = 'play';
+function showOverlay(html) { overlay.innerHTML = html; overlay.classList.add('show'); }
+function hideOverlay() { overlay.classList.remove('show'); overlay.innerHTML = ''; }
+
+function topbar() {
+  const tabs = [['play', 'ИГРА'], ['maps', 'КАРТЫ'], ['ops', 'ОПЕРАТИВНИКИ'], ['arms', 'АРСЕНАЛ'], ['help', 'УПРАВЛЕНИЕ']];
+  return `<div class="topbar">
+    <div class="logo">STRIKE <i>ZONE</i> 2</div>
+    <div class="nav">${tabs.map(t => `<button data-tab="${t[0]}" class="${menuTab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+    <div class="tb-right">
+      <button class="mini mbtn ${musicOn ? 'on' : ''}" id="mbtn">♪ МУЗЫКА</button>
+      <span class="dim" style="font-size:11px;margin-left:6px">${WEAPONS.length} стволов</span>
+    </div>
+  </div>`;
+}
+function tabPlay() {
+  const team = G.playerTeam;
+  const op = G.operator;
+  return `<div class="tab on">
+    <h2 class="t">БЫСТРАЯ ИГРА · ДЕФЬЮЗ 5×5</h2>
+    <p class="sub">Матч до ${MATCH_TO_WIN} побед. Выбери сторону, оперативника и карту — закупайся, закладывай или разминируй.</p>
+    <div class="row">
+      <div class="col" style="flex:2 1 400px">
+        <div class="lbl">Сторона</div>
+        <button class="pill ${team === TEAM_CT ? 'on' : ''}" data-team="0"><b>СПЕЦНАЗ</b> <small>разминировать и оборонять</small></button>
+        <button class="pill ${team === TEAM_T ? 'on' : ''}" data-team="1"><b>ТЕРРОРИСТЫ</b> <small>заложить бомбу</small></button>
+        <div class="lbl">Оперативник</div>
+        ${OPERATORS.filter(o => opAvailable(o, team)).map(o => `<button class="pill ${op.id === o.id ? 'on' : ''}" data-op="${o.id}"><b>${o.emblem} ${o.name}</b> <small>${o.role}</small></button>`).join('')}
+        <div class="lbl">Карта</div>
+        ${MAPS_DESC.map((m, i) => `<button class="pill ${MAP_ID === i ? 'on' : ''}" data-map="${i}"><b>${m.title}</b> <small>${m.diff}</small></button>`).join('')}
+        <button class="big" id="startBtn">В БОЙ · ${SIDE[team].name} · ${op.name}</button>
+      </div>
+      <div class="col" style="flex:1 1 280px">
+        <div class="lbl">Активный оперативник</div>
+        <div class="opcard on" style="cursor:default">
+          <div class="em">${op.emblem}</div>
+          <div class="on2">${op.name} · ${op.role}</div>
+          <div class="od">${op.desc}</div>
+        </div>
+        <div class="lbl">Карта: ${MAPS_DESC[MAP_ID].title}</div>
+        <div class="mapcard on" style="cursor:default"><div class="md">${MAPS_DESC[MAP_ID].desc}</div><div class="mm">СЛОЖНОСТЬ: ${MAPS_DESC[MAP_ID].diff}</div></div>
+        <div class="lbl">Снаряжение</div>
+        <div class="mapcard" style="cursor:default"><div class="md">Пистолет по умолчанию, нож. Гранаты: осколочная (G), дымовая (F), светошумовая (C). В магазине — ${WEAPONS.length} моделей оружия.</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+function tabMaps() {
+  return `<div class="tab on"><h2 class="t">ВЫБОР КАРТЫ</h2><p class="sub">Три оригинальные планировки — мид, два сайта A/B, спавны и линии обороны.</p>
+  <div class="row">${MAPS_DESC.map((m, i) => `<button class="mapcard ${MAP_ID === i ? 'on' : ''}" data-map="${i}">
+    <div class="mn">${m.title}</div><div class="md">${m.desc}</div><div class="mm">СЛОЖНОСТЬ: ${m.diff}</div></button>`).join('')}</div></div>`;
+}
+function tabOps() {
+  const team = G.playerTeam;
+  return `<div class="tab on"><h2 class="t">ОПЕРАТИВНИКИ</h2><p class="sub">Выбери бойца под свою сторону: у каждого свой бонус.</p>
+  <div class="row">${OPERATORS.filter(o => opAvailable(o, team)).map(o => `<button class="opcard ${G.operator.id === o.id ? 'on' : ''}" data-op="${o.id}">
+    <div class="em">${o.emblem}</div><div class="on2">${o.name} <span class="dim" style="font-weight:600;font-size:11px">· ${o.role}</span></div><div class="od">${o.desc}</div></button>`).join('')}</div></div>`;
+}
+function tabArms() {
+  const cats = Object.keys(CAT_LABEL);
+  const list = WEAPONS.filter(w => w.cat === G.buyCat).map(w => {
+    const s = w.dmg * w.rate / 100;
+    return `<div class="wcard"><div class="wn">${w.name}<span>${w.price} ₽</span></div><div class="wg">${CAT_LABEL[w.cat]}${w.teamOnly !== null ? (w.teamOnly === TEAM_CT ? ' · только СПН' : ' · только ТЕР') : ''}</div>
+      <div class="bar row"><em>Урон</em><div class="track"><i style="width:${clamp(w.dmg * 1.3, 6, 100)}%"></i></div></div>
+      <div class="bar row"><em>Темп</em><div class="track"><i style="width:${clamp(w.rate * 5.5, 6, 100)}%"></i></div></div>
+      <div class="bar row"><em>Точн</em><div class="track"><i style="width:${clamp(100 - w.spread * 9, 6, 100)}%"></i></div></div>
+      <div class="bar row"><em>Маг</em><div class="track"><i style="width:${clamp(w.mag / 1.6, 6, 100)}%"></i></div></div>
+    </div>`;
+  }).join('');
+  return `<div class="tab on"><h2 class="t">АРСЕНАЛ — ${WEAPONS.length} МОДЕЛЕЙ</h2>
+  <p class="sub">Стволы сгенерированы по семействам: пистолеты, ПП, винтовки, снайперки, дробовики, пулемёты. Плюс нож, осколочные, дымовые и светошумовые гранаты, бронежилет и набор сапёра.</p>
+  <div class="tabs2">${cats.map(c => `<button data-cat="${c}" class="${G.buyCat === c ? 'on' : ''}">${CAT_LABEL[c]} (${WEAPONS.filter(w => w.cat === c).length})</button>`).join('')}</div>
+  <div class="grid">${list}</div></div>`;
+}
+function tabHelp() {
+  return `<div class="tab on"><h2 class="t">УПРАВЛЕНИЕ</h2>
+  <div class="controls">
+    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — движение</div>
+    <div><kbd>Мышь</kbd> — прицел, <kbd>ЛКМ</kbd> — огонь</div>
+    <div><kbd>1</kbd>–<kbd>6</kbd> / <kbd>колесо</kbd> / <kbd>Q</kbd> — оружие</div>
+    <div><kbd>R</kbd> — перезарядка</div>
+    <div><kbd>Shift</kbd> — тихий шаг</div>
+    <div><kbd>B</kbd> — закупка в фазе закупки</div>
+    <div><kbd>E</kbd> — заложить / разминировать / подобрать бомбу</div>
+    <div><kbd>G</kbd> — осколочная граната</div>
+    <div><kbd>F</kbd> — дымовая граната</div>
+    <div><kbd>C</kbd> — светошумовая граната</div>
+    <div><kbd>Tab</kbd> — таблица счёта</div>
+    <div><kbd>P</kbd> / <kbd>Esc</kbd> — пауза</div>
+  </div>
+  <p class="sub" style="margin-top:16px">Террористы закладывают бомбу на A или B и защищают её до взрыва (40 с). Спецназ обезвреживает бомбу или убивает всех террористов (до конца таймера раунда). Дым режет обзор ботам и вашему радару, флешка ослепляет и оглушает, осколочная бьёт по радиусу.</p></div>`;
+}
+function showMenu() {
+  G.mode = 'menu';
+  const body = menuTab === 'play' ? tabPlay() : menuTab === 'maps' ? tabMaps() : menuTab === 'ops' ? tabOps() : menuTab === 'arms' ? tabArms() : tabHelp();
+  showOverlay(`<div class="menu">${topbar()}<div class="body">${body}</div></div>`);
+  overlay.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { menuTab = b.dataset.tab; showMenu(); }));
+  overlay.querySelectorAll('[data-team]').forEach(b => b.addEventListener('click', () => {
+    G.playerTeam = +b.dataset.team;
+    if (!opAvailable(G.operator, G.playerTeam)) G.operator = OPERATORS.find(o => opAvailable(o, G.playerTeam));
+    showMenu();
+  }));
+  overlay.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
+    const op = OPERATORS.find(o => o.id === b.dataset.op); if (!op) return;
+    G.operator = op; showMenu();
+  }));
+  overlay.querySelectorAll('[data-map]').forEach(b => b.addEventListener('click', () => { selectMap(+b.dataset.map); showMenu(); }));
+  overlay.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { G.buyCat = b.dataset.cat; showMenu(); }));
+  overlay.querySelectorAll('.tabs2 button').forEach(b => b.addEventListener('click', () => { if (b.dataset.cat) { G.buyCat = b.dataset.cat; showMenu(); } }));
+  const mb = overlay.querySelector('#mbtn'); if (mb) mb.addEventListener('click', () => { initAudio(); setMusicOn(!musicOn); showMenu(); });
+  const sb = overlay.querySelector('#startBtn'); if (sb) sb.addEventListener('click', () => startMatch(G.playerTeam, G.operator));
+}
+function showMatchEnd(winner) {
+  G.mode = 'over'; G.matchWinner = -1;
+  const s = SIDE[winner], win = winner === G.playerTeam;
+  showOverlay(`<div class="menu" style="justify-content:center;align-items:center;text-align:center">
+    <h1 style="font-size:clamp(36px,6vw,68px);font-weight:900;letter-spacing:.06em;color:${win ? '#8dff9c' : '#ff5a3c'};text-shadow:0 0 30px rgba(${win ? '80,255,140' : '255,90,60'},0.35)">${win ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ'}</h1>
+    <p class="sub" style="font-size:15px;margin:6px 0 18px">Победу одержал ${s.name} · счёт ${G.scores[TEAM_CT]} : ${G.scores[TEAM_T]} · карта ${MAPS_DESC[MAP_ID].title}</p>
+    <div><button class="big" style="display:inline-block;width:auto;padding:14px 40px" id="again">В НОВЫЙ МАТЧ</button>
+    <button class="mini" style="margin-left:10px;padding:14px 22px" id="toMenu">В МЕНЮ</button></div>
+  </div>`);
+  overlay.querySelector('#again').addEventListener('click', () => startMatch(G.playerTeam, G.operator));
+  overlay.querySelector('#toMenu').addEventListener('click', showMenu);
+}
+function pauseGame() {
+  if (G.mode !== 'playing' || G.paused) return;
+  G.paused = true; G.pausedFromBuy = G.buyOpen; if (G.buyOpen) { G.buyOpen = false; }
+  mouse.down = false;
+  showOverlay(`<div class="menu" style="justify-content:center;align-items:center;text-align:center"><h2 class="t" style="font-size:34px">ПАУЗА</h2><p class="sub">Матч приостановлен</p>
+    <button class="big" style="width:auto;padding:14px 44px" id="resume">ПРОДОЛЖИТЬ</button><br><button class="mini" style="margin-top:12px;padding:10px 20px" id="quit">ВЫЙТИ В МЕНЮ</button></div>`);
+  overlay.querySelector('#resume').addEventListener('click', () => { G.paused = false; hideOverlay(); if (G.pausedFromBuy) { G.buyOpen = true; openBuy(); } });
+  overlay.querySelector('#quit').addEventListener('click', () => { G.paused = false; G.mode = 'menu'; hideOverlay(); showMenu(); });
+}
+function pickBuyTab() {
+  const afford = (w) => (w.teamOnly === null || w.teamOnly === G.playerTeam) && w.price <= player.money && !player.weapons.some(x => x.def.id === w.id);
+  for (const c of ['rifle', 'smg', 'shotgun', 'sniper', 'lmg', 'pistol']) {
+    if (WEAPONS.some(w => w.cat === c && afford(w))) return c;
+  }
+  if (Object.values(GRENADES).some(g => player.grenades[g.key] < 4 && g.price <= player.money)) return 'gren';
+  if (player.money >= 650) return 'gear';
+  return 'pistol';
+}
+function openBuy() {
+  G.buyOpen = true; G.buyMsg = ''; G.buyMsgBad = false;
+  if (!G.buyTouched) G.buyTab = pickBuyTab();
+  refreshBuy();
+}
+function closeBuy() { G.buyOpen = false; overlay.dataset.view = ''; hideOverlay(); }
+const BUY_TABS = [['pistol', 'Пистолеты'], ['smg', 'ПП'], ['rifle', 'Винтовки'], ['sniper', 'Снайперки'], ['shotgun', 'Дробовики'], ['lmg', 'Пулемёты'], ['gear', 'Снаряжение'], ['gren', 'Гранаты']];
+function refreshBuy() {
+  if (!G.buyOpen || !player) return;
+  const tab = G.buyTab;
+  let items = '';
+  const canBuy = G.phase === 'buy' && player.alive;
+  if (tab === 'gear') {
+    const gs = [
+      { id: 'armor', name: 'Бронежилет', price: 650, sub: 'Поглощает 45% урона, −100 брони', owned: player.armor >= 100 },
+      { id: 'defuser', name: 'Набор сапёра', price: 400, sub: 'Разминирование 3.5 с вместо 5 с', owned: player.hasKit, hide: G.playerTeam !== TEAM_CT },
+    ].filter(g => !g.hide);
+    items = gs.map(g => { const can = canBuy && !g.owned && player.money >= g.price;
+      return `<button type="button" class="bitem ${can ? '' : 'dis'}" data-buy="${g.id}"><span class="bn">${g.name}<b class="${g.owned ? '' : (player.money < g.price ? 'no' : '')}">${g.owned ? 'куплено' : g.price + ' ₽'}</b></span><span class="bs">${g.sub}</span></button>`; }).join('');
+  } else if (tab === 'gren') {
+    items = Object.values(GRENADES).map(g => { const cnt = player.grenades[g.key], can = canBuy && cnt < 4 && player.money >= g.price;
+      return `<button type="button" class="bitem ${can ? '' : 'dis'}" data-gren="${g.key}"><span class="bn">${g.icon} ${g.name}<b class="${player.money < g.price ? 'no' : ''}">${g.price} ₽</b></span><span class="bs">В наличии: ${cnt} / 4</span></button>`; }).join('');
+  } else {
+    items = WEAPONS.filter(w => w.cat === tab).map(w => {
+      const owns = player.weapons.some(x => x.def.id === w.id);
+      const wrongTeam = w.teamOnly !== null && w.teamOnly !== G.playerTeam;
+      const can = canBuy && !owns && !wrongTeam && player.money >= w.price;
+      return `<button type="button" class="bitem ${can ? '' : 'dis'}" data-buy="${w.id}"><span class="bn">${w.name}<b class="${owns || wrongTeam ? '' : (player.money < w.price ? 'no' : '')}">${owns ? 'куплено' : w.price + ' ₽'}</b></span><span class="bs">Урон ${w.dmg} · темп ${w.rate}/с · маг ${w.mag} · разброс ${w.spread}°${w.pellets > 1 ? ' · ' + w.pellets + ' дробин' : ''}</span>${wrongTeam ? `<span class="bg">только ${w.teamOnly === TEAM_CT ? 'спецназ' : 'террористы'}</span>` : ''}</button>`;
+    }).join('');
+  }
+  const secs = Math.max(0, Math.ceil(G.timer));
+  const phaseTxt = G.phase === 'buy' ? `Окно закупки: ${secs} с` : 'Окно закупки закрыто — раунд идёт';
+  const top = overlay.querySelector('.buymenu');
+  if (top && overlay.dataset.view === 'buy') {
+    // точечное обновление, чтобы не дёргать DOM и не сбивать клики
+    const set = (sel, val) => { const e = overlay.querySelector(sel); if (e) e.textContent = val; };
+    set('#buyCash', player.money + ' ₽');
+    set('#buyTimer', phaseTxt);
+    const grid = overlay.querySelector('.buygrid'); if (grid) grid.innerHTML = items || '<div class="dim">Пусто</div>';
+    const own = overlay.querySelector('#buyOwned'); if (own) own.textContent = 'В наличии: ' + player.weapons.map(w => w.def.name).join(', ');
+    overlay.querySelectorAll('.btabs button').forEach(b => b.classList.toggle('on', b.dataset.btab === tab));
+    const msgEl = overlay.querySelector('#buyMsg'); if (msgEl && G.buyMsg !== undefined) { msgEl.textContent = G.buyMsg || ''; msgEl.style.color = G.buyMsgBad ? '#ff7a6a' : '#8dff9c'; }
+    overlay.dataset.view = 'buy';
+    bindBuyItems();
+    return;
+  }
+  showOverlay(`<div class="panel buymenu" style="padding:16px 18px;gap:10px">
+    <div class="head" style="display:flex;align-items:center;justify-content:space-between">
+      <div class="nm" style="font-size:17px;font-weight:900;letter-spacing:.12em">ЗАКУПКА · РАУНД ${G.round} · ${G.playerTeam === TEAM_CT ? 'СПЕЦНАЗ' : 'ТЕРРОРИСТЫ'}</div>
+      <div class="cash" id="buyCash" style="font-size:19px;font-weight:900;color:#8dff9c">${player.money} ₽</div>
+    </div>
+    <div class="btabs" style="display:flex;gap:4px;flex-wrap:wrap">${BUY_TABS.map(t => `<button type="button" data-btab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+    <div class="buygrid" style="max-height:46vh">${items || '<div class="dim">Пусто</div>'}</div>
+    <div id="buyMsg" style="min-height:18px;font-size:12px;color:#ffd166;letter-spacing:.02em">${G.buyMsg || 'Кликни по оружию, чтобы купить. Бледные — не хватает денег, оружие не для твоей стороны или куплено.'}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="dim" style="font-size:11.5px"><b id="buyTimer" style="color:${G.phase === 'buy' ? '#8dff9c' : '#ff8a6a'}">${phaseTxt}</b> · <span id="buyOwned">В наличии: ${player.weapons.map(w => w.def.name).join(', ')}</span></div>
+      <button type="button" class="mini" id="closeBuy" style="padding:8px 16px;cursor:pointer">ЗАКРЫТЬ · B</button>
+    </div>
+  </div>`);
+  overlay.dataset.view = 'buy';
+  bindBuyEvents();
+}
+function bindBuyItems() {
+  overlay.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => playerBuy(b.dataset.buy)));
+  overlay.querySelectorAll('[data-gren]').forEach(b => b.addEventListener('click', () => playerBuyGrenade(b.dataset.gren)));
+}
+function bindBuyEvents() {
+  overlay.querySelectorAll('[data-btab]').forEach(b => b.addEventListener('click', () => { G.buyTouched = true; G.buyTab = b.dataset.btab; G.buyMsg = ''; refreshBuy(); }));
+  bindBuyItems();
+  const cb = overlay.querySelector('#closeBuy'); if (cb) cb.addEventListener('click', () => { G.buyOpen = false; closeBuy(); });
+}
+function updateBuyTimer() {
+  if (!G.buyOpen) return;
+  const e = document.getElementById('buyTimer'), c = document.getElementById('buyCash');
+  if (e) {
+    const secs = Math.max(0, Math.ceil(G.timer));
+    e.textContent = G.phase === 'buy' ? `Окно закупки: ${secs} с` : 'Окно закупки закрыто — раунд идёт';
+    e.style.color = G.phase === 'buy' ? '#8dff9c' : '#ff8a6a';
+  }
+  if (c && player) c.textContent = player.money + ' ₽';
+}
+function updateScoreboard() {
+  const rows = team => allEnts.filter(e => e.team === team).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)
+    .map(e => `<tr class="${e.isPlayer ? 'me' : ''}"><td>${e.name}${e.alive ? '' : ' ☠'}</td><td>${e.kills}</td><td>${e.deaths}</td><td>${e.score}</td><td>${e.money} ₽</td></tr>`).join('');
+  sbEl.innerHTML = `<h4>ТАБЛИЦА СЧЁТА · РАУНД ${G.round} · СПЕЦНАЗ ${G.scores[TEAM_CT]} : ${G.scores[TEAM_T]} ТЕРРОРИСТЫ</h4>
+    <div class="ct">СПЕЦНАЗ</div><table><tr><th>Игрок</th><th>У</th><th>С</th><th>Очки</th><th>Деньги</th></tr>${rows(TEAM_CT)}</table>
+    <div class="t">ТЕРРОРИСТЫ</div><table><tr><th>Игрок</th><th>У</th><th>С</th><th>Очки</th><th>Деньги</th></tr>${rows(TEAM_T)}</table>`;
+}
+
+/* =====================================================================
+   СТАРТ МАТЧА
+   ===================================================================== */
+let rafId = 0, lastT = 0;
+const BOT_NAMES_CT = ['Сокол', 'Вектор', 'Штиль', 'Гром', 'Кобра', 'Барс', 'Тайфун', 'Орион', 'Клинок', 'Зенит'];
+const BOT_NAMES_T = ['Скорпион', 'Фантом', 'Шакал', 'Вихрь', 'Рысь', 'Гадюка', 'Тень', 'Буран', 'Клык', 'Пепел'];
+function startMatch(team, op) {
+  initAudio();
+  G.mode = 'playing'; G.playerTeam = team; G.operator = op || G.operator;
+  G.scores[TEAM_CT] = 0; G.scores[TEAM_T] = 0; G.round = 0; G.matchWinner = -1;
+  G.lossStreak = { [TEAM_CT]: 0, [TEAM_T]: 0 }; G.killFeed = []; G.dmgInd = []; G.time = 0; G.shake = 0; G.flash = 0; G.hurtFlash = 0; G.flashTime = 0;
+  G.buyOpen = false; G.paused = false; G.scoreboard = false;
+  bullets = []; particles = []; texts = []; bloodDecals = []; grenades = []; smokes = []; flashes = []; droppedGuns = [];
+  hideOverlay(); sbEl.classList.remove('show');
+  player = makeEnt(team, 'Вы', true, G.operator);
+  bots = []; allEnts = [player];
+  const ctNames = BOT_NAMES_CT.slice(), tNames = BOT_NAMES_T.slice();
+  for (let i = 0; i < 4; i++) { const o = pick(OPERATORS.filter(x => x.side === 2)); const b = makeEnt(team, team === TEAM_CT ? ctNames.pop() : tNames.pop(), false, o); bots.push(b); allEnts.push(b); }
+  const enemyTeam = team === TEAM_CT ? TEAM_T : TEAM_CT;
+  for (let i = 0; i < 5; i++) { const o = pick(OPERATORS.filter(x => x.side === 2)); const b = makeEnt(enemyTeam, enemyTeam === TEAM_CT ? ctNames.pop() : tNames.pop(), false, o); bots.push(b); allEnts.push(b); }
+  allEnts.forEach(e => { if (!e.name) e.name = 'Боец'; });
+  resize();
+  // фикс: у ботов стартовый пистолет по их стороне
+  startBuyPhase();
+  G.cam.x = clamp(player.x - VW / 2, 0, Math.max(0, WORLD_W_MAX - VW));
+  G.cam.y = clamp(player.y - VH / 2, 0, Math.max(0, WORLD_H_MAX - VH));
+  mouse.x = VW / 2; mouse.y = VH / 2 - 120;
+  updateScoreboard();
+}
+
+/* =====================================================================
+   ЦИКЛ
+   ===================================================================== */
+function frame(now) {
+  const dt = Math.min((now - lastT) / 1000, 0.033);
+  lastT = now;
+  if (G.mode === 'playing' && !G.paused) update(dt);
+  else updateParticlesOnly(dt);
+  draw();
+  rafId = requestAnimationFrame(frame);
+}
+
+bindInput();
+selectMap(0);
+resize();
+showMenu();
+lastT = performance.now();
+rafId = requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
